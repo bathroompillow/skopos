@@ -1,0 +1,265 @@
+# File: docs/INVARIANTS.txt
+
+INVARIANTS
+==========
+
+Status: DRAFT 1. Companion of docs/THREAT_MODEL.txt.
+
+An invariant is a property that must hold in every version of the
+code. Each one has an ID, a statement, and a required test. Tests
+carry the ID in their name (INV-TST-1). Changing an invariant
+follows the amendment path in THREAT_MODEL.txt: edit these files
+first, then re-review the code. It is never changed mid-task.
+
+Notation: "element" is a ristretto255 group element, "scalar" an
+integer mod p, p the prime group order. "Server" holds the secret
+keys; "client" is untrusted.
+
+
+ENC -- ENCODING AND VALIDATION
+------------------------------
+
+INV-ENC-1  Every element decoded from bytes is accepted only in its
+           canonical encoding. Decoders are the only way the public
+           API obtains an element from outside.
+           Test: non-canonical and invalid encodings are rejected by
+           every decoder.
+
+INV-ENC-2  Where the scheme requires a non-identity element, the
+           decoder or the caller of it rejects the identity. This
+           covers U, U', the commitment C', the pseudonym, and every
+           public-key element.
+           Test: the identity is rejected at each such point,
+           including a presentation with U' = identity.
+
+INV-ENC-3  Each value has exactly one accepted encoding: exact
+           length, no trailing bytes, scalars strictly less than p.
+           Test: short, long, trailing-byte and out-of-range inputs
+           are rejected; encode(decode(x)) == x for accepted x.
+
+INV-ENC-4  Every top-level message carries a type tag, the suite ID
+           and a version, checked on decode, so one kind of message
+           cannot be parsed as another.
+
+INV-ENC-5  Input length is checked before parsing or allocation. No
+           length read from input sizes an allocation beyond a fixed
+           maximum.
+
+INV-ENC-6  No decoder or verifier panics on any input.
+           Test: a fuzz target per decoder and per verifier.
+
+INV-ENC-7  The pseudonym bytes used as a ban-list key are exactly the
+           canonical encoding. The API exposes one function that
+           produces that key, and the verifier uses it.
+           Test: two encodings of one pseudonym cannot both verify.
+
+
+SUITE -- CIPHERSUITE
+--------------------
+
+INV-SUITE-1  The suite is fixed by the server key. Clients do not
+             negotiate it and an unknown suite ID is an error.
+INV-SUITE-2  The suite ID is part of every Fiat-Shamir transcript and
+             of the parameter fingerprint.
+INV-SUITE-3  Only SHAKE256 is used for hashing. No other hash is
+             reachable from the exported API.
+
+
+GEN -- GENERATORS AND PARAMETERS
+--------------------------------
+
+INV-GEN-1  G is the group's fixed generator. H and the pseudonym base
+           function are derived by hash-to-group with fixed,
+           documented domain-separation tags, so nobody knows
+           log_G(H).
+INV-GEN-2  Hash-to-group inputs for different purposes never share a
+           tag.
+INV-GEN-3  The parameter fingerprint is a hash over the suite ID and
+           every public parameter, and the client API requires it
+           to match a caller-supplied pin before any issuance or
+           registration.
+
+
+KEY -- SERVER KEYS
+------------------
+
+INV-KEY-1  Server secret scalars (x0, x1) are uniform in [1, p-1].
+INV-KEY-2  Loading a key checks X0 == x0*H and X1 == x1*G and that
+           every public element passes INV-ENC-2.
+INV-KEY-3  A server instance uses one active key at a time.
+           (Policy hook, not enforced by the library alone.)
+
+
+RNG -- RANDOMNESS
+-----------------
+
+INV-RNG-1  Every secret or nonce scalar is sampled uniformly from
+           crypto/rand with negligible bias, never from a hash of
+           low-entropy input.
+INV-RNG-2  A randomness failure returns an error. No fallback source
+           and no panic.
+INV-RNG-3  Deterministic randomness exists only in test code, not
+           reachable from the exported API.
+
+
+ZK -- PROOFS (FIAT-SHAMIR)
+--------------------------
+
+INV-ZK-1   The challenge hashes the complete statement: protocol
+           identifier and version, suite ID, public parameters,
+           every public element in the statement, the prover's
+           first-move values, the scope, and the context.
+INV-ZK-2   The hashed transcript uses an unambiguous encoding:
+           fixed-length element encodings and length-prefixed byte
+           strings. No two different transcripts share bytes.
+INV-ZK-3   The challenge is SHAKE256 output reduced to a scalar from
+           at least 64 bytes.
+INV-ZK-4   Each proof type has its own domain-separation tag.
+INV-ZK-5   The verifier recomputes the prover's first-move values
+           from the responses and the challenge. It never trusts
+           first-move values it did not recompute.
+INV-ZK-6   Each proof draws fresh uniform nonces. A nonce is never
+           reused, stored, or derived from attacker-influenced data.
+INV-ZK-7   All proof code lives in one package, with known-answer
+           tests checked against an independent implementation.
+           Test (all ZK): changing any statement field, scope,
+           context or key makes verification fail.
+
+
+MAC -- CREDENTIAL AND VERIFICATION
+----------------------------------
+
+INV-MAC-1  Server verification rejects a presentation whose
+           re-randomized U' is the identity.
+INV-MAC-2  The server computes Z from its own secret keys and the
+           validated client points. It never accepts a Z supplied by
+           the client.
+INV-MAC-3  The server never performs a secret-key scalar
+           multiplication on a point that has not passed INV-ENC-1
+           and INV-ENC-2. (Keyed verification multiplies
+           attacker-supplied points by the server's keys.)
+INV-MAC-4  A credential for k = 0 is useless: registration with
+           k = 0 yields an identity pseudonym and is rejected
+           (INV-NYM-3).
+
+
+ISS -- ISSUANCE
+---------------
+
+INV-ISS-1  Issuance is one round: request, then response. No
+           server-side session state exists between them.
+INV-ISS-2  The server verifies the client's proof of knowledge of
+           the committed secret before computing any response.
+INV-ISS-3  The client verifies the server's proof and that U' is not
+           the identity before unblinding.
+INV-ISS-4  The request proof and response proof are bound to the
+           public parameters (INV-ZK-1).
+INV-ISS-5  (Proposed, needs review.) The server issues at most one
+           credential per account. The API requires an atomic
+           put-if-absent keyed by account. A repeated identical
+           request gets the stored response; a different request
+           for the same account is refused.
+
+
+NYM -- PSEUDONYMS
+-----------------
+
+INV-NYM-1  nym = k * HashToGroup(scope) with a fixed domain-
+           separation tag. The scope is an arbitrary byte string
+           encoded injectively (length-prefixed).
+INV-NYM-2  The same proof shows the pseudonym uses the same k that
+           the credential was issued on. A pseudonym not tied to the
+           credentialed k is never accepted.
+INV-NYM-3  The client refuses k = 0. The verifier refuses an identity
+           pseudonym.
+INV-NYM-4  Same (k, scope) always gives the same pseudonym; the same
+           k with different scopes gives different ones.
+           Test: property tests over random k and scopes.
+
+
+CTX -- CONTEXT BINDING
+----------------------
+
+INV-CTX-1  The context (scope, invite, and any server value) is
+           hashed into the proof (INV-ZK-1). A registration made for
+           one context fails verification for any other.
+INV-CTX-2  An empty context is rejected.
+INV-CTX-3  The library does not track invites. It documents that the
+           application must consume an invite on success so a
+           replayed message fails.
+
+
+ANON -- MESSAGE-LEVEL ANONYMITY
+-------------------------------
+
+INV-ANON-1  The registration message has a fixed structure and
+            length for a given suite.
+INV-ANON-2  The message contains no timestamp, session value,
+            counter, or client-chosen persistent value other than
+            the pseudonym.
+INV-ANON-3  No value visible to the server in issuance or
+            registration is a deterministic function of k, except
+            the pseudonym.
+            Test: structure and field-by-field review in the test
+            suite, plus a check that two registrations by one client
+            in one scope differ in every field but the pseudonym.
+
+
+SEC -- SECRET HANDLING
+----------------------
+
+INV-SEC-1  Secret-bearing types print as redacted. No secret appears
+           in an error message or log.
+INV-SEC-2  Secrets are compared in constant time. Our code has no
+           branch or index that depends on a secret value.
+INV-SEC-3  Secret values are overwritten on a best-effort basis when
+           released. Go gives no guarantee, and the docs say so.
+
+
+API -- SHAPE OF THE PUBLIC API
+------------------------------
+
+INV-API-1  No exported function accepts or returns an unvalidated
+           element or scalar. Types are valid by construction.
+INV-API-2  Verification failure returns one undifferentiated outcome
+           to the caller. Reasons exist only for local debugging.
+INV-API-3  No package-level mutable state.
+
+
+DEP -- DEPENDENCIES
+-------------------
+
+INV-DEP-1  Every production dependency is pinned in go.mod/go.sum
+           and recorded in THREAT_MODEL section 9 with its review
+           status.
+INV-DEP-2  Production and development dependencies are separate.
+INV-DEP-3  A dependency bump runs the full test and fuzz suites and
+           re-checks THREAT_MODEL section 9.
+
+
+DOC -- DOCUMENTED LIMITS
+------------------------
+
+INV-DOC-1  The README and the SPEC state the quantum limit (Q1),
+           the network-anonymity limit, and the issue-once
+           consequence. They are not removed or softened without an
+           amendment.
+
+
+TST -- TESTING
+--------------
+
+INV-TST-1  Every invariant above has at least one test whose name
+           contains its ID. Tests are written before the code they
+           test, from the function's stated assumptions.
+INV-TST-2  The "malicious client" suite has one test per attack in
+           THREAT_MODEL A1: forged credential, second pseudonym in a
+           scope, alternate encoding, identity and invalid points,
+           replayed and cross-context proofs, tampered transcripts,
+           oversized input, concurrent issuance sessions.
+INV-TST-3  CI runs unit tests, fuzz targets, static analysis, and a
+           test that drives the library as a real client and server
+           would.
+INV-TST-4  Test vectors are generated by this project and
+           cross-checked against an independent implementation.
+           None exist in the literature for this construction.
