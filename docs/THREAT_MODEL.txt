@@ -1,0 +1,258 @@
+# File: docs/THREAT_MODEL.txt
+
+THREAT MODEL
+============
+
+Status:    DRAFT 1. Replaces the CL04 draft; the design changed (see
+           docs/SPEC.txt and docs/REFERENCES.txt).
+Companion: docs/INVARIANTS.txt (the testable form of this file).
+
+Amendment path: this file and docs/INVARIANTS.txt are edited FIRST,
+in their own commit, before any code or test that depends on the
+change. A feature request that conflicts with them is not argued
+into the library: it is accepted, redesigned, or rejected citing an
+invariant ID.
+
+
+1. PURPOSE
+----------
+
+A user (the client) holds one secret per account. For each scope
+(for example a channel) the client can derive a pseudonym that:
+
+  - the server can verify was derived from a secret for which the
+    server issued a credential, so a "valid-looking" but never
+    issued secret is rejected;
+  - is the same every time for that secret and scope, so a client
+    cannot create a second pseudonym in a scope to evade a ban on
+    the first;
+  - the server cannot link to the account, to the issuance, or to
+    the same client's pseudonyms in other scopes.
+
+Registration is ONE message from the client with no session and no
+account authentication. Only issuance is authenticated, and it
+happens once per account.
+
+The library is the cryptographic core only. Applications decide
+policy: who gets an account, what a scope is, how invites work.
+
+
+2. PARTIES
+----------
+
+Client     Holds the account secret k and a credential. Untrusted.
+Server     One entity that both issues credentials (it knows the
+           accounts) and verifies registrations (it sees the
+           pseudonyms). Untrusted for privacy.
+Application  The code that links the library into a product. It is
+           trusted to call the API as documented. The API shape
+           makes misuse hard where that is feasible (INV-API-*).
+
+
+3. ASSETS
+---------
+
+  S1  The link between a pseudonym and an account.
+  S2  The link between two pseudonyms of one client.
+  S3  The server's credential-issuing keys.
+  S4  The rule "one account, one pseudonym per scope".
+  S5  The server's availability under hostile input.
+
+
+4. ADVERSARIES
+--------------
+
+  A1  Malicious client. Controls all client code, so the library's
+      client side is a convenience, never a security boundary.
+      Opens many sessions, colludes with other malicious clients,
+      sends arbitrary bytes, observes accept/reject outcomes.
+      Wants: a credential without issuance, a second pseudonym in
+      one scope, a pseudonym for a secret nobody was issued, or
+      keys of the server.
+  A2  Malicious server. Chooses its own keys and parameters, sees
+      every message and stores everything. Wants: to link a
+      pseudonym to an account, to link pseudonyms across scopes,
+      or to build a membership list of accounts.
+  A3  Network observer. Sees traffic. Network-layer anonymity is
+      out of scope (section 6).
+  A4  Recorder with a future quantum computer. Stores today's
+      messages and attacks them later (section 6, Q1).
+  A5  Local timing/side-channel observer. PARTIALLY in scope.
+  A6  Supply-chain adversary: a vulnerable or compromised
+      dependency.
+
+
+5. WHAT IS PROMISED
+-------------------
+
+G1  Unforgeability and extractability. A valid registration exists
+    only for a secret k on which the server issued a credential.
+    This holds for adversaries that see other users' registrations
+    and collude (A1).
+    Assumes: the algebraic group model with 3-DL for the MAC (as
+    analysed in [ORRU]), and a simulation-extractable proof system
+    in the random oracle model (section 7).
+
+G2  Pseudonym exclusivity. For one credential and one scope there
+    is exactly one pseudonym that verifies. The client does not
+    choose it: it is a function of k and the scope, and the proof
+    ties it to the credentialed k.
+
+G3  Issuance hiding. The issuance request is a perfectly hiding
+    commitment. The server learns nothing about k from it, even
+    with unbounded computation.
+
+G4  Registration anonymity. A registration message reveals nothing
+    about which credential it came from beyond the pseudonym.
+    Per [ORRU] this is statistical, conditional on the proofs being
+    statistically knowledge-sound (a conjecture for Schnorr-style
+    proofs, stated there).
+
+G5  Cross-scope unlinkability. Pseudonyms of one client in
+    different scopes cannot be linked by a server that does not
+    know k. Computational only: DDH in the group and the random
+    oracle for hash-to-group.
+
+G6  Context binding. A registration verifies only for the context
+    it was made for (scope, invite, and any server nonce). It does
+    not move to another context.
+
+G7  Message-level anonymity. The registration is a single
+    fixed-structure message. It carries no identifier, timestamp,
+    session value, or client-chosen persistent value except the
+    pseudonym.
+
+G8  Total input handling. Every decoder and verifier, given any
+    bytes, returns a value or an error. It never panics, accepts
+    only canonical encodings of valid group elements, and does
+    bounded work.
+
+G9  Secret hygiene in our own code: secrets are never logged or
+    formatted, and are compared in constant time.
+
+
+6. WHAT IS NOT PROMISED
+-----------------------
+
+  - Network-layer anonymity (IP address, TLS session reuse,
+    cookies, timing, traffic analysis). The deployment must send
+    registration over a fresh anonymous connection. We document
+    this; we cannot enforce it.
+  - Sybil resistance. One account gets one credential; creating
+    many accounts is the application's policy problem.
+  - Key recovery and rotation. See "Issue-once" in section 8.
+    Cryptography cannot tell a client who lost a key from a banned
+    client rerolling without linking them. A new credential is a
+    new account. Rotating the server's keys is the same event for
+    every account.
+  - Q1. Quantum computers. The pseudonym is injective in k, so a
+    future discrete-log attacker can recover k from one recorded
+    registration and link all of that client's pseudonyms. Account
+    links stay hidden because issuance requests are perfectly
+    hiding. Forgery would be a prospective break only. No
+    post-quantum claim is made. This is a design property, not an
+    implementation gap: post-quantum pseudonyms of this kind are
+    still research (see REFERENCES).
+  - Key partitioning. A malicious server can give different
+    clients different public parameters and so identify them. The
+    library gives clients a parameter fingerprint to pin; how
+    clients learn the right fingerprint is the deployment's job.
+  - Invite secrecy. An invite is a bearer token. Delivering an
+    invite from the server to an account links that account to the
+    pseudonym that uses it, so invites must pass between members.
+  - Compromise of the server's keys (anyone can then issue and
+    verify) or of a client's k (anyone can register as that
+    client). Server compromise does not by itself reveal accounts.
+  - Side channels. Constant-time behaviour of dependencies is
+    unreviewed (D5). No timing claim is made.
+  - Denial of service beyond bounded per-call work.
+  - Low-entropy secrets. k must be uniform random. If k were
+    derived from a password, the server could guess it and test
+    the guess against pseudonyms it has seen.
+
+
+7. ASSUMPTION LEDGER
+--------------------
+
+  1  DL/DDH in ristretto255. Quantum-breakable (Q1).
+  2  MAC unforgeability in the algebraic group model with 3-DL.
+     An idealised model, not a standard-model result.
+  3  Hash functions as random oracles: Fiat-Shamir challenges and
+     hash-to-group. SHAKE256 only, with domain separation and the
+     suite ID in every transcript.
+  4  The proof system is simulation-extractable (strong
+     Fiat-Shamir: the statement and first message are hashed).
+  5  A correct random source. Failure returns an error.
+  6  Constant-time behaviour of the group code. Unreviewed.
+  7  Honest parameter generation: the second generator H is derived
+     by hashing to the group, so nobody knows log_G(H).
+
+Policy: one ciphersuite per major version, fixed by the server, with
+no client negotiation and no downgrade. The wire format carries the
+suite ID. Migration to another suite is a design problem, not a
+switch: a new suite cannot derive its secret from the old one, which
+leaks (Q1), and moving clients over opens a window in which banned
+clients can reroll. It must be designed in the spec before any
+second suite exists.
+
+
+8. ISSUE-ONCE (PROPOSED, NEEDS REVIEW)
+--------------------------------------
+
+The server issues at most one credential per account. The issuance
+request is a perfectly hiding commitment, so the server stores no
+value tied to k. If a client must receive its credential again, the
+server returns the stored response only when the request bytes are
+identical to the original; any different request is refused. This
+design is ours, not from the literature. It trades recoverability
+for anonymity on purpose, and it needs independent review.
+
+
+9. DEPENDENCIES
+---------------
+
+Policy: every dependency of security-critical code is researched
+(past advisories, stability, support), recorded here, and pinned.
+Production and development dependencies are kept separate.
+
+github.com/cloudflare/circl (group: Ristretto255)
+  Read at v1.6.5 (latest tag seen at drafting, November 2026):
+    - group.Ristretto255 offers Mul, MulGen, HashToElement,
+      HashToScalar, RandomNonZeroScalar and strict scalar decoding.
+    - Advisories found so far concern BLS12-381 (identity handling,
+      trailing bytes in point decoding) and FourQ, not ristretto255.
+      The ristretto255 path itself has NOT been audited.
+    - circl/zk offers only dl and dleq proofs. The composite proofs
+      here are written by us and are the main code to review.
+    - Its P-256 decoder accepts the identity, compressed and
+      uncompressed points; this is why the suite uses ristretto255.
+  Requirement: pin a version vetted at release time and re-check at
+  every bump (INV-DEP-3).
+
+golang.org/x/crypto/sha3 (SHAKE256)
+  NOT YET RESEARCHED. Required before first release.
+
+
+10. OPEN DECISIONS
+------------------
+
+  D1  Ciphersuite: ristretto255 (proposed: one canonical encoding,
+      prime order) versus P-256 (interoperability with ARC, whose
+      draft defines only P-256).
+  D2  What the scope is: the channel alone, with the invite carried
+      as context? Whether a scope may be empty.
+  D3  The issuance-state interface the application must provide for
+      issue-once (atomic put-if-absent keyed by account).
+  D4  How clients pin and verify the server's parameter fingerprint.
+  D5  Review of constant-time behaviour in the group code.
+  D6  Exact proof-system encoding: adopt the CFRG sigma-protocol and
+      Fiat-Shamir drafts or define our own; read them first.
+  D7  The project name (the working name collides with Hyperledger
+      AnonCreds).
+  D8  Suite migration design (section 7).
+
+
+11. SOURCES
+-----------
+
+See docs/REFERENCES.txt, which records what was actually read.
