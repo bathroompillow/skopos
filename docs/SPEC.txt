@@ -1,0 +1,186 @@
+# File: docs/SPEC.txt
+
+SPECIFICATION
+=============
+
+Status: DRAFT 1. Sections 1, 2, 3, 6 and 7 are written. Sections 4
+and 5 are not: the API is designed after the test plan, and test
+vectors are generated after the first implementation.
+
+The API surface in section 4 is the contract that downstream
+projects depend on. Until that section is written, downstream code
+should not assume anything about function names or types.
+
+Source of the construction: the credential is the keyed-verification
+muCMZ scheme with one attribute, and the pseudonym is the
+Naor-Pinkas-Reingold PRF, both from [ORRU] (ePrint 2024/1552). The
+text read was the October 2024 version. The revised version (February
+2025, which fixes a bug affecting unforgeability for the attribute 0)
+and the published CCS 2025 text have NOT yet been read against this
+file. Until they are, every equation below is provisional.
+
+Contents:
+  1. Target properties
+  2. Construction
+  3. Group and serialization
+  4. API surface            (not yet written)
+  5. Test vectors           (not yet written)
+  6. Security assumptions and non-claims
+  7. Non-goals
+
+
+1. TARGET PROPERTIES
+--------------------
+
+See THREAT_MODEL section 5: G1 unforgeability and extractability,
+G2 pseudonym exclusivity, G3 issuance hiding, G4 registration
+anonymity, G5 cross-scope unlinkability, G6 context binding, G7
+message-level anonymity, G8 total input handling, G9 secret hygiene.
+
+
+2. CONSTRUCTION
+---------------
+
+2.1 Notation. Additive group of prime order p with generator G.
+Lower-case letters are scalars, upper-case are elements. HashToGroup
+is a random oracle into the group, with a domain-separation tag per
+purpose. Proofs are Schnorr-style proofs of knowledge of a witness
+for a linear relation, made non-interactive with Fiat-Shamir.
+PK{ w : relation } below means such a proof for witness w.
+
+2.2 Parameters. H = HashToGroup("params/H") so nobody knows
+log_G(H). The suite ID names the group, the hash, and every tag.
+
+2.3 Server key generation.
+    x0, x1 <- uniform nonzero scalars
+    X0 = x0 * H          X1 = x1 * G
+    secret key (x0, x1); public parameters (X0, X1).
+The parameter fingerprint is a hash over the suite ID, H, X0 and X1.
+Clients pin it (INV-GEN-3).
+
+2.4 Credential. A credential on secret k is a pair (U, V) with U a
+nonzero element and V = (x0 + x1*k) * U. Only the server can check it.
+
+2.5 Issuance (one round).
+  Client, once per account:
+    k <- uniform nonzero scalar; s <- uniform scalar
+    C' = k*X1 + s*G
+    proof_req = PK{ (k, s) : C' = k*X1 + s*G }
+    send (C', proof_req)
+  Server:
+    check C' valid, proof_req valid
+    u <- uniform nonzero scalar
+    U' = u*G          V' = x0*U' + u*C'
+    proof_resp = PK{ (x0, u) : X0 = x0*H, U' = u*G, V' = x0*U' + u*C' }
+    send (U', V', proof_resp)
+  Client:
+    check U' is not the identity, and proof_resp valid
+    r <- uniform nonzero scalar
+    U = r*U'          V = r*(V' - s*U')
+    store credential (U, V) and k.
+Correctness: V' - s*U' = (x0 + k*x1)*U', so V = (x0 + x1*k)*U.
+C' is a Pedersen commitment to k with blinding s (G and X1 are
+independent from the client's view), so it is perfectly hiding.
+
+2.6 Registration (one message, no session). Inputs: credential
+(U, V), secret k, scope, and context (the invite and any server
+value; the scope may be part of it, see D2).
+  Client:
+    r <- uniform nonzero scalar
+    U' = r*U          V' = r*V
+    r', r1 <- uniform scalars
+    CV = V' + r'*H
+    C1 = k*U' + r1*G
+    T  = HashToGroup("nym/scope", scope)
+    nym = k*T
+    Z  = r1*X1 - r'*H
+    proof = PK{ (k, r1, r') :
+                nym = k*T,  C1 = k*U' + r1*G,  Z = r1*X1 - r'*H }
+    (the Fiat-Shamir challenge also hashes the context, INV-CTX-1)
+    send (nym, U', CV, C1, proof)
+  Server:
+    check every element valid and canonical (INV-ENC-1)
+    check U' and nym are not the identity (INV-MAC-1, INV-NYM-3)
+    Z = x0*U' + x1*C1 - CV            (from its own secret keys)
+    check proof against the statement (nym, T, U', C1, Z, X1, H,
+          context) with the challenge recomputed (INV-ZK-5)
+    check nym is not on the scope's ban list; record it.
+Correctness: x0*U' + x1*C1 - CV equals r1*X1 - r'*H when V' =
+(x0 + x1*k)*U', which is what the client's Z is.
+Why the pseudonym is tied to the credential: the server's Z check
+forces C1 to commit to the credentialed k, and the same proof shows
+nym uses that k.
+
+2.7 What the server sees. nym, U', CV, C1 and the proof. U', CV and C1
+are re-randomized or blinded by fresh values on every registration,
+and the commitment C1 hides k perfectly. The only value that depends
+on k beyond that is nym = k*T, which is a PRF output: unlinkable
+across scopes under DDH, and injective in k (THREAT_MODEL Q1).
+
+2.8 Issue-once. See THREAT_MODEL section 8 (proposed, needs review).
+
+2.9 Open points in this construction:
+  - Re-check every equation, the issuance proofs and the k = 0 case
+    against the revised paper and the CCS 2025 text.
+  - Read [ORRU] section 8.3 (pseudonyms) for what is proven about
+    the pseudonym extension and under what assumptions.
+  - Read [OIP], which upgrades muCMZ issuance to a concurrently
+    secure blind signature by changing issuance only. Our one-round
+    issuance may need that change.
+  - Adopt the exact proof encoding of the CFRG sigma-protocol and
+    Fiat-Shamir drafts, or justify our own (D6).
+
+
+3. GROUP AND SERIALIZATION
+--------------------------
+
+3.1 Group (proposed, D1). ristretto255: a prime-order group of order
+p about 2^252 with one canonical 32-byte encoding per element, so
+there is no cofactor handling and no alternate encoding to
+canonicalize. Scalars are 32 bytes, little-endian, canonical
+(strictly below p).
+
+3.2 Hashing. SHAKE256 only. Challenges and hash-to-scalar use at least
+64 bytes of output reduced mod p. HashToGroup uses the group's
+hash-to-element with the tags in INV-GEN-2.
+
+3.3 Messages. Every message starts with a type tag, the suite ID and a
+version (INV-ENC-4). Fields are fixed length for a given suite
+(INV-ANON-1). Compact proofs are (challenge, responses...), so the
+verifier recomputes the first-move values. Our count, to be confirmed
+by the implementation: an issuance request is 4 values of 32 bytes,
+an issuance response 5, a registration 8.
+
+
+6. SECURITY ASSUMPTIONS AND NON-CLAIMS
+--------------------------------------
+
+The full ledger is THREAT_MODEL section 7. In short:
+
+  - Unforgeability: algebraic group model with 3-DL for the MAC, and
+    a simulation-extractable proof system in the random oracle model.
+  - Issuance hiding: perfect (Pedersen commitment).
+  - Registration anonymity: statistical, conditional on the proofs
+    being statistically knowledge-sound.
+  - Cross-scope unlinkability: DDH and the random oracle.
+
+Non-claims, stated here on purpose (INV-DOC-1):
+  - No post-quantum security. A future quantum attacker can link a
+    client's pseudonyms across scopes from recorded messages.
+  - No network-layer anonymity.
+  - No Sybil resistance, no key recovery, no rotation without a
+    reroll window.
+  - No constant-time claim until D5 is resolved.
+
+
+7. NON-GOALS
+------------
+
+  - A general anonymous-credential system: multiple attributes,
+    selective disclosure, revocation, expiry, delegation.
+  - Publicly verifiable credentials: only the issuing server can
+    verify. If independent verifiers are ever needed, that is a
+    different construction (BBS with per-verifier pseudonyms is the
+    candidate).
+  - Rate limiting of repeated registration attempts.
+  - Anything about invites beyond binding a proof to a context.
