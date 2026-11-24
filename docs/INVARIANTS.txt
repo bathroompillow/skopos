@@ -176,6 +176,10 @@ INV-NYM-4  Same (k, scope) always gives the same pseudonym; the same
            k with different scopes gives different ones.
            Test: property tests over random k and scopes.
 
+INV-NYM-5  (Proposed.) The scope may not be empty, so a caller cannot
+           get a single global pseudonym by accident. A caller that
+           wants one passes an explicit constant scope.
+
 
 CTX -- CONTEXT BINDING
 ----------------------
@@ -184,6 +188,10 @@ INV-CTX-1  The context (scope, invite, and any server value) is
            hashed into the proof (INV-ZK-1). A registration made for
            one context fails verification for any other.
 INV-CTX-2  An empty context is rejected.
+INV-CTX-4  Scope and context are opaque to the library. They are
+           hashed in separate length-prefixed fields with separate
+           domain-separation tags, so no scope can be confused with
+           a context.
 INV-CTX-3  The library does not track invites. It documents that the
            application must consume an invite on success so a
            replayed message fails.

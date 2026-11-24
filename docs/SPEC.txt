@@ -84,7 +84,8 @@ independent from the client's view), so it is perfectly hiding.
 
 2.6 Registration (one message, no session). Inputs: credential
 (U, V), secret k, scope, and context (the invite and any server
-value; the scope may be part of it, see D2).
+value). Scope and context are opaque byte strings chosen by the
+caller; neither may be empty.
   Client:
     r <- uniform nonzero scalar
     U' = r*U          V' = r*V
@@ -134,7 +135,7 @@ across scopes under DDH, and injective in k (THREAT_MODEL Q1).
 3. GROUP AND SERIALIZATION
 --------------------------
 
-3.1 Group (proposed, D1). ristretto255: a prime-order group of order
+3.1 Group (decided, D1). ristretto255: a prime-order group of order
 p about 2^252 with one canonical 32-byte encoding per element, so
 there is no cofactor handling and no alternate encoding to
 canonicalize. Scalars are 32 bytes, little-endian, canonical

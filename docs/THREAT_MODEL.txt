@@ -18,7 +18,7 @@ invariant ID.
 ----------
 
 A user (the client) holds one secret per account. For each scope
-(for example a channel) the client can derive a pseudonym that:
+the client can derive a pseudonym that:
 
   - the server can verify was derived from a secret for which the
     server issued a credential, so a "valid-looking" but never
@@ -33,8 +33,12 @@ Registration is ONE message from the client with no session and no
 account authentication. Only issuance is authenticated, and it
 happens once per account.
 
-The library is the cryptographic core only. Applications decide
-policy: who gets an account, what a scope is, how invites work.
+The library is the cryptographic core only and is general: a scope
+and a context are opaque byte strings chosen by the caller. The
+library knows nothing about channels, groups or invites; those are
+examples of what an application might put in them. Applications
+decide policy: who gets an account, what a scope or context means,
+how invites work.
 
 
 2. PARTIES
@@ -236,11 +240,17 @@ golang.org/x/crypto/sha3 (SHAKE256)
 10. OPEN DECISIONS
 ------------------
 
-  D1  Ciphersuite: ristretto255 (proposed: one canonical encoding,
-      prime order) versus P-256 (interoperability with ARC, whose
-      draft defines only P-256).
-  D2  What the scope is: the channel alone, with the invite carried
-      as context? Whether a scope may be empty.
+  D1  DECIDED (provisional): ristretto255 for suite 1. One canonical
+      encoding and prime order, so no alternate-encoding or cofactor
+      handling. P-256 would give interoperability with ARC, but that
+      draft is expired and defines a different protocol, and P-256
+      decoders accept three encodings. P-256 can be added later as
+      a separate suite, by amendment, if a compliance or
+      interoperability need appears. Reopen only by amendment.
+  D2  DECIDED: scope and context are opaque, caller-defined byte
+      strings; the library assigns them no meaning. An empty scope
+      or context is rejected (INV-NYM-5, INV-CTX-2). The scope
+      derives the pseudonym; the context only binds the proof.
   D3  The issuance-state interface the application must provide for
       issue-once (atomic put-if-absent keyed by account).
   D4  How clients pin and verify the server's parameter fingerprint.
