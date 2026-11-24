@@ -19,7 +19,7 @@ Registration is a single unauthenticated message.
 How:
 
 Keyed-verification credentials (a MAC checked only by the issuing
-server) over ristretto255 with one attribute, plus the
+server) over P-256 with one attribute, plus the
 Naor-Pinkas-Reingold PRF as the pseudonym. See docs/SPEC.txt.
 
 What it does not provide:
@@ -42,7 +42,10 @@ Documents (read in this order):
 
 Toolchain (planned):
 
-- Group: cloudflare/circl group (Ristretto255).
-- Hashing: golang.org/x/crypto/sha3 (SHAKE256).
+- Group: P-256 (the implementation is still to be vetted).
+- Proofs: the CFRG sigma-protocols draft, suite
+  sigma-proofs_Shake128_P256.
+- Hashing: SHAKE128 duplex sponge for Fiat-Shamir, SHA-256 inside the
+  RFC 9380 hash-to-curve suite.
 
 License: Apache-2.0.

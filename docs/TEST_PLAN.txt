@@ -46,11 +46,11 @@ input is not enough; every invariant needs a case that must fail.
 
 ENC (encoding and validation)
   ENC-1  All non-canonical and invalid element encodings are
-         rejected by every element decoder. Inputs: the invalid
-         encodings published with the group specification (RFC 9496,
-         to be checked against its text before use), plus our own:
-         high bit set, field value not reduced, "negative" field
-         element, wrong length.
+         rejected by every element decoder. Inputs: the adversarial
+         vectors of the CFRG sigma-protocols draft (appendix A.2.2:
+         prefixes 04, 06, 07, non-canonical x, zero point, x with
+         no square root, out-of-range scalars, trailing byte), plus
+         our own wrong-length and cross-curve inputs.
   ENC-2  The identity is rejected where required: U, U', C', nym and
          every public-key element. Includes a registration with
          U' = identity and one with nym = identity.
@@ -88,8 +88,9 @@ ZK (proof system)
            Property: distinct transcripts never serialize to the
            same bytes (length-prefix ambiguity tests, including
            field-boundary shifts).
-  ZK-3/4   Challenge uses at least 64 bytes; each proof type has its
-           own tag and a proof for one type fails as another.
+  ZK-3/4   Challenge derivation matches the draft; each proof type
+           has its own tag and a proof for one type fails as
+           another.
   ZK-5     Verification recomputes first-move values: a proof with
            altered commitments but matching responses fails.
   ZK-6     Two proofs of the same statement use different nonces.
@@ -187,12 +188,18 @@ something a test can show.
 
 INV-TST-4 needs vectors that do not come from our own Go code. Plan:
 
-  - A small reference in Python (hashlib has SHAKE256), written
-    separately from the Go code, implementing ristretto255 from its
-    specification, the three proofs, issuance and registration.
-  - First validate the reference's group code against the vectors in
-    the group specification, so a reference bug is caught before it
-    is trusted.
+  - First, the proof engine runs the CFRG draft's vectors for
+    sigma-proofs_Shake128_P256 (valid and adversarial, appendix A.2).
+    They come from outside this project and are the strongest
+    check on the proof code.
+  - A small reference in Python, written separately from the Go
+    code, implementing P-256 arithmetic, the three relations,
+    issuance and registration. The draft's duplex sponge is defined
+    in the Fiat-Shamir draft, which has not been read; it may need
+    direct access to the Keccak permutation, which hashlib does not
+    expose.
+  - Validate the reference against the draft's vectors first, so a
+    reference bug is caught before it is trusted.
   - Generate vectors for fixed seeds: parameters, keys, issuance
     transcripts, registrations, and rejection cases.
   - Go tests read the vectors and must reproduce them exactly. A

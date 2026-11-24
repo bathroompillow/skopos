@@ -11,7 +11,7 @@ carry the ID in their name (INV-TST-1). Changing an invariant
 follows the amendment path in THREAT_MODEL.txt: edit these files
 first, then re-review the code. It is never changed mid-task.
 
-Notation: "element" is a ristretto255 group element, "scalar" an
+Notation: "element" is a P-256 group element, "scalar" an
 integer mod p, p the prime group order. "Server" holds the secret
 keys; "client" is untrusted.
 
@@ -19,11 +19,15 @@ keys; "client" is untrusted.
 ENC -- ENCODING AND VALIDATION
 ------------------------------
 
-INV-ENC-1  Every element decoded from bytes is accepted only in its
-           canonical encoding. Decoders are the only way the public
-           API obtains an element from outside.
-           Test: non-canonical and invalid encodings are rejected by
-           every decoder.
+INV-ENC-1  Every element decoded from bytes is accepted only as a
+           33-byte compressed point (prefix 02 or 03) with canonical
+           coordinates, after partial public-key validation (NIST
+           SP 800-56A, 5.6.2.3.4), regardless of what the underlying
+           library would accept. The identity, the uncompressed and
+           hybrid prefixes (04, 06, 07) and non-canonical
+           coordinates are rejected. Decoders are the only way the
+           public API obtains an element from outside.
+           Test: the adversarial vectors of the CFRG draft, plus ours.
 
 INV-ENC-2  Where the scheme requires a non-identity element, the
            decoder or the caller of it rejects the identity. This
@@ -61,8 +65,9 @@ INV-SUITE-1  The suite is fixed by the server key. Clients do not
              negotiate it and an unknown suite ID is an error.
 INV-SUITE-2  The suite ID is part of every Fiat-Shamir transcript and
              of the parameter fingerprint.
-INV-SUITE-3  Only SHAKE256 is used for hashing. No other hash is
-             reachable from the exported API.
+INV-SUITE-3  The only hashes reachable are those the suite names: the
+             SHAKE128 duplex sponge for Fiat-Shamir and SHA-256
+             inside the RFC 9380 hash-to-curve suite.
 
 
 GEN -- GENERATORS AND PARAMETERS
@@ -107,19 +112,29 @@ ZK -- PROOFS (FIAT-SHAMIR)
 
 INV-ZK-1   The challenge hashes the complete statement: protocol
            identifier and version, suite ID, public parameters,
-           every public element in the statement, the prover's
-           first-move values, the scope, and the context.
+           every public element in the statement, every element the
+           client sent (nym, U', CV, C1), the prover's first-move
+           values, the scope, and the context. A relation never
+           replaces an individual element with a precomputed
+           combination of elements.
 INV-ZK-2   The hashed transcript uses an unambiguous encoding:
            fixed-length element encodings and length-prefixed byte
            strings. No two different transcripts share bytes.
-INV-ZK-3   The challenge is SHAKE256 output reduced to a scalar from
-           at least 64 bytes.
+INV-ZK-3   Challenge derivation follows the CFRG draft exactly (duplex
+           sponge, 48 bytes squeezed, DecodeField). Proofs use the
+           compact flavor (challenge and responses).
 INV-ZK-4   Each proof type has its own domain-separation tag.
 INV-ZK-5   The verifier recomputes the prover's first-move values
            from the responses and the challenge. It never trusts
            first-move values it did not recompute.
 INV-ZK-6   Each proof draws fresh uniform nonces. A nonce is never
            reused, stored, or derived from attacker-influenced data.
+INV-ZK-8   The verifier validates the instance as the draft requires
+           (no identity element, no identity image, no identity
+           column) and fails otherwise.
+INV-ZK-9   Replay detection and ban lists are never keyed on proof
+           bytes: proofs are not deterministic and not unique. The key
+           is the pseudonym (INV-ENC-7).
 INV-ZK-7   All proof code lives in one package, with known-answer
            tests checked against an independent implementation.
            Test (all ZK): changing any statement field, scope,
@@ -219,7 +234,11 @@ SEC -- SECRET HANDLING
 INV-SEC-1  Secret-bearing types print as redacted. No secret appears
            in an error message or log.
 INV-SEC-2  Secrets are compared in constant time. Our code has no
-           branch or index that depends on a secret value.
+           branch or index that depends on a secret value. This
+           holds for the server's verification too: its instance
+           depends on the server's secret keys, so point arithmetic
+           must not branch on exceptional cases and the final
+           equality check must be constant-time.
 INV-SEC-3  Secret values are overwritten on a best-effort basis when
            released. Go gives no guarantee, and the docs say so.
 
@@ -268,6 +287,8 @@ INV-TST-2  The "malicious client" suite has one test per attack in
 INV-TST-3  CI runs unit tests, fuzz targets, static analysis, and a
            test that drives the library as a real client and server
            would.
-INV-TST-4  Test vectors are generated by this project and
-           cross-checked against an independent implementation.
-           None exist in the literature for this construction.
+INV-TST-4  The proof engine passes the CFRG draft's vectors for the
+           suite (valid and adversarial). Vectors for our protocol
+           are generated by this project and cross-checked against
+           an independent implementation; none exist in the
+           literature for this construction.

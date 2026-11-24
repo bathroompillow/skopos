@@ -55,11 +55,20 @@ DRAFTS AND STANDARDS
 [BBS]   draft-irtf-cfrg-bbs-signatures (version 12 seen) and the
         Blind BBS draft: listed in search results, not read.
 
-[SIGMA] CFRG drafts "Interactive Sigma Proofs" and "Fiat-Shamir"
-        (Orru, Yun), referenced by [ARC]: not read. Read before D6.
+[SIGMA] draft-irtf-cfrg-sigma-protocols-03 (Orru, Yun, 17 August
+        2026), "Sigma Proofs for Linear Relations", Informational,
+        CFRG. Read: sections 1 to 8 and the start of the test
+        vectors (valid proofs and the first adversarial vectors for
+        P-256). Defines suites for P-256 and BLS12-381 (G1) only,
+        both with the SHAKE128 duplex sponge. Not read: the rest of
+        the vectors.
 
-        RFC 9380 (hash to curve) and RFC 9496 (ristretto255): cited
-        from general knowledge, not read for this project.
+[FS]    draft-irtf-cfrg-fiat-shamir-02: normative dependency of
+        [SIGMA] (duplex sponge, session identifier, DecodeField).
+        NOT read. Read before the proof code or D6 is settled.
+
+        RFC 9380 (hash to curve): cited from the [SIGMA] reference
+        list; not read for this project.
 
 
 BACKGROUND FROM THE EARLIER CL04 DRAFT (SUPERSEDED)
@@ -88,5 +97,5 @@ POST-QUANTUM STATE (for THREAT_MODEL Q1)
 IMPLEMENTATION SOURCES
 
         cloudflare/circl v1.6.5: ecc/bls12381 and group packages read
-        at source level. Nothing was compiled or run. The
-        ristretto255 code path has not been audited.
+        at source level. Nothing was compiled or run. The P-256 path
+        has not been audited.

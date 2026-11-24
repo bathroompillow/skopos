@@ -178,16 +178,22 @@ G9  Secret hygiene in our own code: secrets are never logged or
 7. ASSUMPTION LEDGER
 --------------------
 
-  1  DL/DDH in ristretto255. Quantum-breakable (Q1).
+  1  DL/DDH in P-256. Quantum-breakable (Q1).
   2  MAC unforgeability in the algebraic group model with 3-DL.
      An idealised model, not a standard-model result.
-  3  Hash functions as random oracles: Fiat-Shamir challenges and
-     hash-to-group. SHAKE256 only, with domain separation and the
-     suite ID in every transcript.
+  3  Hash functions as random oracles: the SHAKE128 duplex sponge of
+     the CFRG Fiat-Shamir draft for challenges, and SHA-256 inside
+     the RFC 9380 hash-to-curve suite for hash-to-group (suite name
+     from general knowledge, to be checked). Nothing else is
+     reachable. Domain separation, and the suite ID in every
+     transcript.
   4  The proof system is simulation-extractable (strong
      Fiat-Shamir: the statement and first message are hashed).
   5  A correct random source. Failure returns an error.
-  6  Constant-time behaviour of the group code. Unreviewed.
+  6  Constant-time behaviour of the group code. Unreviewed. The CFRG
+     sigma-protocols draft (section 7.6) requires it for the
+     verifier too in keyed-verification systems, because the
+     verifier's instance depends on the server's secret key.
   7  Honest parameter generation: the second generator H is derived
      by hashing to the group, so nobody knows log_G(H).
 
@@ -219,34 +225,45 @@ Policy: every dependency of security-critical code is researched
 (past advisories, stability, support), recorded here, and pinned.
 Production and development dependencies are kept separate.
 
-github.com/cloudflare/circl (group: Ristretto255)
-  Read at v1.6.5 (latest tag seen at drafting, November 2026):
-    - group.Ristretto255 offers Mul, MulGen, HashToElement,
-      HashToScalar, RandomNonZeroScalar and strict scalar decoding.
-    - Advisories found so far concern BLS12-381 (identity handling,
-      trailing bytes in point decoding) and FourQ, not ristretto255.
-      The ristretto255 path itself has NOT been audited.
+P-256 arithmetic (implementation NOT YET CHOSEN, D5)
+  Read so far, at the source level of cloudflare/circl v1.6.5
+  (latest tag seen at drafting, November 2026), group package:
+    - group.P256 offers Mul, MulGen, HashToElement, HashToScalar
+      and RandomNonZeroScalar.
+    - Its element decoder accepts the identity, compressed and
+      uncompressed points. We do not rely on it: we enforce the
+      CFRG draft's rule on top (compressed only, prefix 02 or 03,
+      partial public-key validation, identity rejected).
     - circl/zk offers only dl and dleq proofs. The composite proofs
       here are written by us and are the main code to review.
-    - Its P-256 decoder accepts the identity, compressed and
-      uncompressed points; this is why the suite uses ristretto255.
+    - Advisories found so far concern BLS12-381 (identity handling,
+      trailing bytes in point decoding) and FourQ, not P-256. The
+      P-256 path has NOT been audited, and whether its point
+      arithmetic is constant-time and complete is UNREVIEWED.
+  Other candidates to review: the Go standard library's P-256 code
+  and the filippo.io/nistec module (not yet read).
   Requirement: pin a version vetted at release time and re-check at
   every bump (INV-DEP-3).
 
-golang.org/x/crypto/sha3 (SHAKE256)
+golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
   NOT YET RESEARCHED. Required before first release.
 
 
 10. OPEN DECISIONS
 ------------------
 
-  D1  DECIDED (provisional): ristretto255 for suite 1. One canonical
-      encoding and prime order, so no alternate-encoding or cofactor
-      handling. P-256 would give interoperability with ARC, but that
-      draft is expired and defines a different protocol, and P-256
-      decoders accept three encodings. P-256 can be added later as
-      a separate suite, by amendment, if a compliance or
-      interoperability need appears. Reopen only by amendment.
+  D1  DECIDED (provisional; changed from the previous draft):
+      P-256, as the suite sigma-proofs_Shake128_P256 of the CFRG
+      sigma-protocols draft (version 03). That draft publishes test
+      vectors for it, valid and adversarial, so the proof engine can
+      be checked against vectors we did not write; ARC also uses
+      P-256. The earlier worry about P-256 encodings is met by the
+      draft's own rule, enforced by us on top of any library
+      decoder. Cost: constant-time behaviour of P-256 point
+      arithmetic in Go must be reviewed first (D5); ristretto255 is
+      easier there and has no standard vectors for the sigma
+      proofs. ristretto255 may be added later as a second suite, by
+      amendment. Reopen only by amendment.
   D2  DECIDED: scope and context are opaque, caller-defined byte
       strings; the library assigns them no meaning. An empty scope
       or context is rejected (INV-NYM-5, INV-CTX-2). The scope
@@ -254,9 +271,12 @@ golang.org/x/crypto/sha3 (SHAKE256)
   D3  The issuance-state interface the application must provide for
       issue-once (atomic put-if-absent keyed by account).
   D4  How clients pin and verify the server's parameter fingerprint.
-  D5  Review of constant-time behaviour in the group code.
-  D6  Exact proof-system encoding: adopt the CFRG sigma-protocol and
-      Fiat-Shamir drafts or define our own; read them first.
+  D5  Choose and review the P-256 implementation: constant-time,
+      complete point arithmetic, including for the verifier.
+  D6  Adopt the CFRG sigma-protocols draft for the proof system.
+      Still open: how the per-message context is bound (in the tag,
+      or as an instance element). The Fiat-Shamir draft that defines
+      the tag and sponge has not been read yet.
   D7  The project name (the working name collides with Hyperledger
       AnonCreds).
   D8  Suite migration design (section 7).

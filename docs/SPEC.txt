@@ -132,25 +132,57 @@ across scopes under DDH, and injective in k (THREAT_MODEL Q1).
     Fiat-Shamir drafts, or justify our own (D6).
 
 
+2.10 The relations in the CFRG notation (draft-irtf-cfrg-sigma-
+protocols-03, section 3.4). G is the generator and is never a
+parameter. Provisional like everything in section 2.
+
+  Relation IssuanceRequest(X1, Cp):
+    Witness: k, s
+    Equations:
+      Cp = k * X1 + s * G
+
+  Relation IssuanceResponse(H, X0, Up, Vp, Cp):
+    Witness: x0, u
+    Equations:
+      X0 = x0 * H
+      Up = u * G
+      Vp = x0 * Up + u * Cp
+
+  Relation Registration(H, X1, T, Up, C1, Z, nym):
+    Witness: k, r1, rp
+    Equations:
+      nym = k * T
+      C1  = k * Up + r1 * G
+      Z   = r1 * X1 - rp * H
+
+Cp, Up, Vp stand for C', U', V'; rp stands for r'. Open: how the
+per-message context is bound (in the tag, or as an instance element);
+see THREAT_MODEL D6.
+
+
 3. GROUP AND SERIALIZATION
 --------------------------
 
-3.1 Group (decided, D1). ristretto255: a prime-order group of order
-p about 2^252 with one canonical 32-byte encoding per element, so
-there is no cofactor handling and no alternate encoding to
-canonicalize. Scalars are 32 bytes, little-endian, canonical
-(strictly below p).
+3.1 Group (decided, D1). P-256, the suite sigma-proofs_Shake128_P256
+of the CFRG draft: prime order p, elements as 33-byte compressed
+points, scalars as 32-byte big-endian integers strictly below p. The
+decoding rule of INV-ENC-1 applies, whatever a library accepts.
 
-3.2 Hashing. SHAKE256 only. Challenges and hash-to-scalar use at least
-64 bytes of output reduced mod p. HashToGroup uses the group's
-hash-to-element with the tags in INV-GEN-2.
+3.2 Hashing. Fiat-Shamir challenges use the SHAKE128 duplex sponge as
+the CFRG Fiat-Shamir draft defines it (not yet read in full). The tag
+follows the draft's pattern, name-version-epoch-flavor-with-suite,
+for example NAME-V01-0001-CMPT-with-sigma-proofs_Shake128_P256.
+HashToGroup is the RFC 9380 suite for P-256 with a distinct
+domain-separation tag per purpose (INV-GEN-2).
 
 3.3 Messages. Every message starts with a type tag, the suite ID and a
 version (INV-ENC-4). Fields are fixed length for a given suite
-(INV-ANON-1). Compact proofs are (challenge, responses...), so the
-verifier recomputes the first-move values. Our count, to be confirmed
-by the implementation: an issuance request is 4 values of 32 bytes,
-an issuance response 5, a registration 8.
+(INV-ANON-1). Proofs use the compact flavor: a proof with n witness
+scalars is (n + 1) scalars of 32 bytes. Our count, to be confirmed by
+the implementation, before the header: an issuance request is one
+33-byte element and a 96-byte proof (129 bytes); an issuance response
+is two elements and a 96-byte proof (162 bytes); a registration is
+four elements (nym, U', CV, C1) and a 128-byte proof (260 bytes).
 
 
 6. SECURITY ASSUMPTIONS AND NON-CLAIMS
