@@ -1,0 +1,215 @@
+# File: docs/TEST_PLAN.txt
+
+TEST PLAN
+=========
+
+Status: DRAFT 0. Written before any code, from the assumptions of
+each function, as INV-TST-1 requires. No test exists yet. Test names
+carry the invariant ID, for example TestINV_ENC_2_RejectsIdentityNym.
+
+This plan will change when the open points in SPEC section 2.9 are
+resolved. A test for an equation is only final once that equation is
+checked against the revised paper.
+
+
+1. ORDER OF WORK
+----------------
+
+Each step is tests first, then code, then review, and the next step
+does not start until the one before it passes.
+
+  1  Encoding and validation: scalars, elements, message framing.
+  2  Transcript builder (Fiat-Shamir input encoding).
+  3  Proof system: the three linear-relation proofs.
+  4  Key generation, parameter fingerprint, issuance.
+  5  Registration and server verification.
+  6  The malicious-client and server-view suites (section 4).
+  7  Fuzz targets and CI.
+
+Steps 1 and 2 touch no secret keys and are the cheapest place to
+find mistakes. The proof system (step 3) is the main code we write
+ourselves, because circl/zk has only single-relation dl and dleq
+proofs; it gets the strictest review.
+
+
+2. HOW A TEST IS SPECIFIED
+--------------------------
+
+Every entry below states: the invariant, the assumption it rests on,
+the inputs, and the expected result. Negative tests name the exact
+failing input class. A test that only checks "no error" for honest
+input is not enough; every invariant needs a case that must fail.
+
+
+3. UNIT AND PROPERTY TESTS BY INVARIANT
+---------------------------------------
+
+ENC (encoding and validation)
+  ENC-1  All non-canonical and invalid element encodings are
+         rejected by every element decoder. Inputs: the invalid
+         encodings published with the group specification (RFC 9496,
+         to be checked against its text before use), plus our own:
+         high bit set, field value not reduced, "negative" field
+         element, wrong length.
+  ENC-2  The identity is rejected where required: U, U', C', nym and
+         every public-key element. Includes a registration with
+         U' = identity and one with nym = identity.
+  ENC-3  Short, long, trailing-byte and out-of-range scalar inputs
+         are rejected. Property: encode(decode(x)) == x for every
+         accepted x, and decode(encode(v)) == v.
+  ENC-4  A message of one type is rejected when parsed as another,
+         and when the suite ID or version differs.
+  ENC-5  Inputs above the fixed maximum are rejected before any
+         allocation proportional to their size.
+  ENC-7  Two different byte strings can never both verify as one
+         pseudonym; the ban-list key function is injective on valid
+         pseudonyms.
+
+SUITE / GEN / KEY
+  SUITE-1  An unknown suite ID is an error; no negotiation path
+           exists.
+  GEN-1/2  H and the pseudonym base are reproducible from the
+           documented tags; tags for different purposes differ.
+  GEN-3    The fingerprint changes if any parameter or the suite ID
+           changes; the client API refuses a mismatching pin.
+  KEY-1/2  Generated scalars are in [1, p-1]; loading a key whose
+           X0 or X1 does not match its secret fails.
+
+RNG
+  RNG-1    Sampling is uniform: chi-square sanity on small-range
+           reductions, and a check that the sampler uses wide input.
+  RNG-2    A failing random source makes every API that needs it
+           return an error, never a value.
+  RNG-3    No exported function accepts a random source.
+
+ZK (proof system)
+  ZK-1/2   Changing any one statement field, the scope, the context,
+           the suite ID or the parameters changes the challenge.
+           Property: distinct transcripts never serialize to the
+           same bytes (length-prefix ambiguity tests, including
+           field-boundary shifts).
+  ZK-3/4   Challenge uses at least 64 bytes; each proof type has its
+           own tag and a proof for one type fails as another.
+  ZK-5     Verification recomputes first-move values: a proof with
+           altered commitments but matching responses fails.
+  ZK-6     Two proofs of the same statement use different nonces.
+  ZK-7     Known-answer vectors for each proof, produced by the
+           independent reference (section 5).
+
+MAC (verification)
+  MAC-1    U' = identity is rejected.
+  MAC-2    A client-supplied Z is ignored; the server recomputes it.
+  MAC-3    Instrumented group wrapper: any secret-scalar
+           multiplication on a point that has not passed validation
+           fails the test.
+  MAC-4    Presentation with k = 0 is rejected (via NYM-3).
+
+ISS (issuance)
+  ISS-1    Honest issuance succeeds in one round and the server keeps
+           no state between request and response.
+  ISS-2    A request with an invalid or missing proof gets no
+           response; a valid-looking C' without knowledge of (k, s)
+           is refused.
+  ISS-3    A server response with U' = identity or an invalid proof
+           is refused by the client before unblinding.
+  ISS-4    A request proof made for other parameters fails.
+  ISS-5    (Once reviewed.) A second different request for the same
+           account is refused; an identical one returns the stored
+           response.
+
+NYM / CTX / ANON
+  NYM-1/4  Determinism, scope separation, and injective scope
+           encoding (scope "a"+"bc" differs from "ab"+"c").
+  NYM-2    A pseudonym for a k other than the credentialed one fails.
+  NYM-3/5  k = 0 refused by the client; identity nym refused by the
+           verifier; empty scope refused.
+  CTX-1/2/4  A message verifies only for its own context; empty
+           context refused; scope and context cannot be swapped.
+  ANON-1/2 Two registrations by one client in one scope differ in
+           every field except the pseudonym and have identical
+           lengths and structure.
+  ANON-3   A field-by-field review test lists each server-visible
+           value and asserts it is fresh per message or the
+           pseudonym.
+
+SEC / API / DEP / DOC
+  SEC-1    Printing or formatting any secret type yields a redacted
+           string; error values contain no secret bytes.
+  API-1    Compile-time: no exported function takes or returns a raw
+           element or scalar (checked by a small API-surface test).
+  API-2    All verification failures return the same outcome.
+  DEP-1/3  A CI check that go.mod versions match the reviewed list.
+  DOC-1    A test greps README and SPEC for the required non-claims.
+
+
+4. THE "MALICIOUS CLIENT" AND SERVER-VIEW SUITES
+------------------------------------------------
+
+One test per attack, each must end in rejection (INV-TST-2).
+
+  M1  Forged credential: random (U, V); a credential for k presented
+      with another k; a credential from another server key; U from
+      one credential and V from another.
+  M2  Second pseudonym in a scope: nym = k * T' for T' not derived
+      from the scope; a valid credential with a different k;
+      a proof made for another scope.
+  M3  Alternate encodings of every field (ENC-1, ENC-7).
+  M4  Degenerate values: U' = 0, nym = 0, C1 = 0, CV = 0, r = 0,
+      a credential issued on k = 0.
+  M5  Cross-context reuse: a valid message under a different scope,
+      context, suite or fingerprint. (Replay inside one context is
+      documented as the application's job, INV-CTX-3.)
+  M6  Tampering: change each element and each response scalar;
+      change the challenge; truncate and extend.
+  M7  Oversized and truncated inputs.
+  M8  Concurrent issuance: many parallel sessions, requests built
+      from earlier responses, and malleated requests (C' plus a
+      known multiple of G) must be refused. Formal concurrent
+      security cannot be tested; it depends on [OIP] (SPEC 2.9).
+  M9  Related secrets: with credentials on k1 and k2, presenting
+      k1 + k2, k1 * k2 or other combinations must fail.
+  M10 Server key safety: invalid and non-canonical points never reach
+      a secret-key multiplication (MAC-3).
+  M11 Oracle behaviour: every failure above yields the identical
+      outcome (API-2).
+
+Server-view checks (what a malicious server sees):
+  P1  ANON-3 field review.
+  P2  Two issuance requests for the same k differ.
+  P3  Registration messages for the same credential differ in every
+      field but the pseudonym.
+Indistinguishability itself is a proof obligation ([ORRU]), not
+something a test can show.
+
+
+5. INDEPENDENT REFERENCE AND VECTORS
+------------------------------------
+
+INV-TST-4 needs vectors that do not come from our own Go code. Plan:
+
+  - A small reference in Python (hashlib has SHAKE256), written
+    separately from the Go code, implementing ristretto255 from its
+    specification, the three proofs, issuance and registration.
+  - First validate the reference's group code against the vectors in
+    the group specification, so a reference bug is caught before it
+    is trusted.
+  - Generate vectors for fixed seeds: parameters, keys, issuance
+    transcripts, registrations, and rejection cases.
+  - Go tests read the vectors and must reproduce them exactly. A
+    mismatch means the Go code, the reference or the spec is wrong,
+    and the spec decides after review.
+  - No vectors exist in the literature for this construction.
+
+
+6. FUZZ AND CI
+--------------
+
+Fuzz targets: every decoder; the full server verification on random
+bytes; the issuance server on random bytes; the transcript builder
+(distinct inputs never collide). A crash or a hang fails the build.
+
+CI (INV-TST-3): unit and property tests; the race detector; go vet and
+a staticcheck-class linter; govulncheck; fuzzing for a fixed budget
+per run with a stored corpus; a test that runs a real server and a
+real client over a loopback socket; and the dependency check (DEP).
+CI needs the toolchain to be declared per project, not assumed.
