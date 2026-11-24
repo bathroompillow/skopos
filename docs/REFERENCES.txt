@@ -1,0 +1,92 @@
+# File: docs/REFERENCES.txt
+
+REFERENCES AND REVIEW STATUS
+============================
+
+Each entry says what was actually read. "Not read" means the claim
+in the other documents that cites it rests on an abstract, a summary
+or memory, and must be checked before release.
+
+
+CONSTRUCTION
+
+[ORRU]  M. Orru, "Revisiting Keyed-Verification Anonymous
+        Credentials", ePrint 2024/1552; ACM CCS 2025.
+        Read: the October 2024 text of the introduction, technical
+        overview (muCMZ, pseudonym and rate-limit examples),
+        definitions, sections 5 and 6 up to the start of the
+        extractability proof of muBBS.
+        Not read: the February 2025 revision (it fixes a bug
+        affecting unforgeability of muCMZ for the attribute 0), the
+        CCS 2025 text, sections 7 and 8 (including 8.3,
+        pseudonyms), and the rest of section 6.
+        Note: the October text is marked as not externally reviewed.
+
+[CMZ14] M. Chase, S. Meiklejohn, G. Zaverucha, "Algebraic MACs and
+        Keyed-Verification Anonymous Credentials", CCS 2014.
+        Read: abstract only. It describes two MACs: one secure in
+        the generic group model, one secure under DDH at roughly
+        twice the cost. The full text was not reachable.
+
+[OIP]   M. Orru, S. Tessaro, G. Zaverucha, C. Zhu, "Oblivious
+        issuance of proofs", CRYPTO 2024.
+        Read: abstract only. It upgrades CMZ keyed-verification
+        credentials to concurrently secure blind signatures by
+        changing issuance. Relevant to INV-ISS-1; read before the
+        issuance protocol is finalized.
+
+
+DRAFTS AND STANDARDS
+
+[ARC]   draft-ietf-privacypass-arc-crypto-01 (March 2026),
+        Anonymous Rate-Limited Credentials.
+        Read: yes, in the version fetched. The datatracker page
+        showed it expired, with working-group state "Dead WG
+        Document". Defines only a P-256 suite. Keyed-verification,
+        credential requests statistically hiding, tag
+        (m1+nonce)^-1 * HashToGroup(context).
+
+[BBS-NYM] draft-irtf-cfrg-bbs-per-verifier-linkability-01.
+        Read: yes. Pseudonym = hash-to-curve of a context
+        identifier times a secret signed into the credential; the
+        signer may reuse its entropy on re-issuance. The security
+        considerations section of that version was still a TODO.
+
+[BBS]   draft-irtf-cfrg-bbs-signatures (version 12 seen) and the
+        Blind BBS draft: listed in search results, not read.
+
+[SIGMA] CFRG drafts "Interactive Sigma Proofs" and "Fiat-Shamir"
+        (Orru, Yun), referenced by [ARC]: not read. Read before D6.
+
+        RFC 9380 (hash to curve) and RFC 9496 (ristretto255): cited
+        from general knowledge, not read for this project.
+
+
+BACKGROUND FROM THE EARLIER CL04 DRAFT (SUPERSEDED)
+
+[CL04]  Camenisch, Lysyanskaya, "Signature Schemes and Anonymous
+        Credentials from Bilinear Maps", CRYPTO 2004. Read in full
+        (author copy of 21 February 2005). Written for symmetric
+        pairings. Not used by the current design.
+
+[PS18]  Pointcheval, Sanders, "Reassessing Security of Randomizable
+        Signatures", ePrint 2017/1197. Read in full. Its modified CL
+        scheme is Type-1 only; its Type-3 scheme is modified PS.
+        Not used by the current design.
+
+
+POST-QUANTUM STATE (for THREAT_MODEL Q1)
+
+        NIST WPEC 2026 talk on lattice-based rate-limited tokens
+        (csrc.nist.gov/presentations/2026/wpec2026-3b3) and ePrint
+        2026/1920 (compact lattice anonymous credentials): read as
+        search-result excerpts only. Reported: no standard exists,
+        sizes are large, and post-quantum PRFs that compose with
+        efficient zero-knowledge proofs are the open obstacle.
+
+
+IMPLEMENTATION SOURCES
+
+        cloudflare/circl v1.6.5: ecc/bls12381 and group packages read
+        at source level. Nothing was compiled or run. The
+        ristretto255 code path has not been audited.
