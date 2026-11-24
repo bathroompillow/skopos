@@ -1,38 +1,48 @@
-# anoncreds
+# anoncreds (working name)
 
-Anonymous credentials over BLS12-381: blind issuance, unlinkable
-presentation, and scope-exclusive pseudonyms.
+Anonymous, scope-exclusive pseudonyms for joining a group, issued
+against an account without the server learning which account.
 
-Status: specification phase. No code yet.
+Status: specification phase. No code yet. The name will change:
+it collides with Hyperledger AnonCreds.
 
-What this library will provide:
+What it is for:
 
-- CL signatures (Camenisch-Lysyanskaya), unblinded, with test
-  vectors from the paper.
-- Blind issuance: an issuer signs a credential without seeing the
-  hidden attribute.
-- Unlinkable presentation: a zero-knowledge proof of possession of
-  a valid credential over a hidden attribute.
-- Scope-exclusive pseudonyms: the same secret yields the same
-  pseudonym within a scope and different pseudonyms across scopes.
+A client holds one secret per account. For each scope (for example
+a channel) it derives a pseudonym that the server can check came
+from a secret the server issued a credential for, that is the same
+every time for that secret and scope (so a ban cannot be evaded by
+rerolling), and that the server cannot link to the account, to the
+issuance, or to the client's pseudonyms in other scopes.
+Registration is a single unauthenticated message.
 
-What it will not provide:
+How:
 
-- A complete anonymous-credential system. The library exposes
-  primitives; applications decide policy.
-- Revocation, multi-attribute credentials, credential expiry, or
-  delegation. Each is a separate design if it is ever needed.
-- Defence against a compromised issuer or a compromised holder.
+Keyed-verification credentials (a MAC checked only by the issuing
+server) over ristretto255 with one attribute, plus the
+Naor-Pinkas-Reingold PRF as the pseudonym. See docs/SPEC.txt.
 
-Reference:
+What it does not provide:
 
-Camenisch and Lysyanskaya, "Signature Schemes and Anonymous
-Credentials from Bilinear Maps", CRYPTO 2004. Section 3.2 is the
-signature scheme; section 4.2 is the blind signing extension.
+- Network-layer anonymity. Send registration over a fresh anonymous
+  connection.
+- Sybil resistance, key recovery, or key rotation without a reroll
+  window. One account gets one credential.
+- Post-quantum security. A future quantum attacker could link a
+  client's pseudonyms across scopes from recorded messages.
+- Publicly verifiable credentials, multiple attributes, selective
+  disclosure, revocation, or expiry.
 
-Toolchain:
+Documents (read in this order):
 
-- Pairings: cloudflare/circl/ecc/bls12381.
+- docs/THREAT_MODEL.txt  who attacks what, what is and is not promised
+- docs/INVARIANTS.txt    testable invariants with IDs
+- docs/SPEC.txt          the construction (draft)
+- docs/REFERENCES.txt    sources, and exactly what was read
+
+Toolchain (planned):
+
+- Group: cloudflare/circl group (Ristretto255).
 - Hashing: golang.org/x/crypto/sha3 (SHAKE256).
 
 License: Apache-2.0.
