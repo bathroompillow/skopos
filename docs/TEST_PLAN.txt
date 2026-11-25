@@ -203,12 +203,17 @@ INV-TST-4 needs vectors that do not come from our own Go code. Plan:
     sigma-proofs_Shake128_P256 (valid and adversarial, appendix A.2).
     They come from outside this project and are the strongest
     check on the proof code.
-  - A small reference in Python, written separately from the Go
-    code, implementing P-256 arithmetic, the three relations,
-    issuance and registration. The draft's duplex sponge is defined
-    in the Fiat-Shamir draft, which has not been read; it may need
-    direct access to the Keccak permutation, which hashlib does not
-    expose.
+  - A small reference in Python (standard library only, strictly
+    typed, in testdata/ref), written separately from the Go code.
+    Today it reproduces the Fiat-Shamir draft's sponge, session
+    identifier, decoding and sumcheck vectors, and two P-256 proofs
+    and one adversarial case of the sigma draft: 17 checks. Run
+    python3 testdata/ref/check.py. The draft's duplex sponge is a
+    plain XOF construction, so hashlib is enough. It will grow to the
+    three relations, issuance and registration.
+  - Version drift is expected: the sigma draft cites an older
+    Fiat-Shamir draft than the newest. A mismatch with a published
+    vector is reported to the authors, never fixed by guessing.
   - Validate the reference against the draft's vectors first, so a
     reference bug is caught before it is trusted.
   - Generate vectors for fixed seeds: parameters, keys, issuance
@@ -229,6 +234,9 @@ Fuzzing (INV-TST-5). Go's native coverage-guided fuzzing.
   - Structure-aware targets: parse a valid message, then mutate one
     field at a time (element, scalar, length, tag, suite ID) and
     require rejection or an identical verdict from the reference.
+  - Tampering set (FS draft 8.6): flip bits, append and prepend bytes,
+    and replace each prover message in turn with another value; every
+    case must be rejected.
   - Stateful targets: random interleavings of issuance and
     registration by several clients, with a failing issue-once store,
     a ban list, retries and malformed messages; invariants are

@@ -135,6 +135,21 @@ INV-ZK-8   The verifier validates the instance as the draft requires
 INV-ZK-9   Replay detection and ban lists are never keyed on proof
            bytes: proofs are not deterministic and not unique. The key
            is the pseudonym (INV-ENC-7).
+INV-ZK-10  Each prover message is absorbed in the same function call
+           that writes it to, or reads it from, the proof string, so
+           hashing and serialization cannot drift apart and no message
+           is omitted or reordered (FS draft 8.6).
+INV-ZK-11  The tag is US-ASCII built from fixed-width fields. It holds
+           the protocol identifier, version, epoch, flavor and suite
+           ID. Per-message data (context, CV) enters it only as a
+           fixed-width hex digest. The verifier builds the tag itself.
+INV-ZK-12  The duplex sponge is the draft's XOF construction over
+           SHAKE128, and the Go code reproduces the draft's sponge,
+           session-identifier, decoding and sumcheck vectors.
+INV-ZK-13  Codec, serialization and sponge functions on the server's
+           verification path have no secret-dependent branch or index:
+           the instance holds Z, which is derived from the server's
+           secret keys (FS draft 8.2).
 INV-ZK-7   All proof code lives in one package, with known-answer
            tests checked against an independent implementation.
            Test (all ZK): changing any statement field, scope,

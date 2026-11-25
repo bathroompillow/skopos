@@ -64,6 +64,7 @@ Documents (read in this order):
 - docs/ASSUMPTIONS.txt   what the security rests on, with review dates
 - docs/TEST_PLAN.txt     the tests, written before the code
 - docs/REFERENCES.txt    sources, and exactly what was read
+- testdata/ref/          independent Python reference and vector checks
 
 Toolchain (planned):
 

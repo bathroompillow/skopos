@@ -55,17 +55,34 @@ DRAFTS AND STANDARDS
 [BBS]   draft-irtf-cfrg-bbs-signatures (version 12 seen) and the
         Blind BBS draft: listed in search results, not read.
 
-[SIGMA] draft-irtf-cfrg-sigma-protocols-03 (Orru, Yun, 17 August
+[SIGMA] draft-irtf-cfrg-sigma-protocols-03 (Orru, Yun, 16/17 August
         2026), "Sigma Proofs for Linear Relations", Informational,
         CFRG. Read: sections 1 to 8 and the start of the test
         vectors (valid proofs and the first adversarial vectors for
         P-256). Defines suites for P-256 and BLS12-381 (G1) only,
-        both with the SHAKE128 duplex sponge. Not read: the rest of
-        the vectors.
+        both with the SHAKE128 duplex sponge. Checked with the
+        Python reference (testdata/ref): the session identifiers of
+        the batchable and compact discrete-log vectors, both proofs,
+        and adversarial vector A1. Not read: the rest of the vectors.
+        No sigma draft newer than -03 was found.
 
-[FS]    draft-irtf-cfrg-fiat-shamir-02: normative dependency of
-        [SIGMA] (duplex sponge, session identifier, DecodeField).
-        NOT read. Read before the proof code or D6 is settled.
+[FS]    draft-irtf-cfrg-fiat-shamir-04 (Orru, Yun, 2 November 2026,
+        expires 6 May 2027). Read in full. The duplex sponge is built
+        on a plain XOF (SHAKE128 or TurboSHAKE128, rate 168): the state
+        is the absorbed bytes and an offset, so a standard SHAKE128 is
+        enough. Also read: DeriveSessionID, DecodeUint (Ns + 16 bytes),
+        serialization rules, security considerations (8.2 constant
+        time, 8.5 instance encoding, 8.6 implementation guidance) and
+        vectors C.1 to C.5. Reproduced with testdata/ref: the sponge
+        vectors for SHAKE128, the session identifier, the decoding
+        vector, and the sumcheck proof string end to end. Version
+        drift: [SIGMA] cites -02, and FS has moved on to -03 and -04.
+        The vectors we checked agree with the -04 rules. TurboSHAKE128
+        vectors are not checked (hashlib has no TurboSHAKE).
+
+[CO25]  A. Chiesa, M. Orru, "A Fiat-Shamir Transformation From Duplex
+        Sponges", ePrint 2025/536: cited by [FS] for the security
+        claims of the transformation. NOT read.
 
         RFC 9380 (hash to curve): cited from the [SIGMA] reference
         list; not read for this project.

@@ -306,10 +306,14 @@ golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
   D4  How clients pin and verify the server's parameter fingerprint.
   D5  Choose and review the P-256 implementation: constant-time,
       complete point arithmetic, including for the verifier.
-  D6  Adopt the CFRG sigma-protocols draft for the proof system.
-      Still open: how the per-message context is bound (in the tag,
-      or as an instance element). The Fiat-Shamir draft that defines
-      the tag and sponge has not been read yet.
+  D6  DECIDED: adopt draft-irtf-cfrg-sigma-protocols-03 and
+      draft-irtf-cfrg-fiat-shamir-04 (both read; vectors reproduced
+      by testdata/ref). The per-message context enters the tag as a
+      fixed-width digest (SPEC 3.2). Open: the Fiat-Shamir draft says
+      a session identifier names an application context and may be
+      reused, so a per-message tag is our use of it. It is sound
+      under the draft's tag rules; ask the authors only if
+      interoperability with other implementations is ever wanted.
   D7  DECIDED: the project name and the author identity are applied
       once, at publication, by an external script that rewrites
       history. No document states the name; only the README title

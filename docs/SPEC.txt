@@ -156,9 +156,8 @@ parameter. Provisional like everything in section 2.
       C1  = k * Up + r1 * G
       Z   = r1 * X1 - rp * H
 
-Cp, Up, Vp stand for C', U', V'; rp stands for r'. Open: how the
-per-message context is bound (in the tag, or as an instance element);
-see THREAT_MODEL D6.
+Cp, Up, Vp stand for C', U', V'; rp stands for r'. How the
+per-message context is bound: see 3.2.
 
 
 3. GROUP AND SERIALIZATION
@@ -169,12 +168,29 @@ of the CFRG draft: prime order p, elements as 33-byte compressed
 points, scalars as 32-byte big-endian integers strictly below p. The
 decoding rule of INV-ENC-1 applies, whatever a library accepts.
 
-3.2 Hashing. Fiat-Shamir challenges use the SHAKE128 duplex sponge as
-the CFRG Fiat-Shamir draft defines it (not yet read in full). The tag
-follows the draft's pattern, name-version-epoch-flavor-with-suite,
-for example PROTOCOL_ID-V01-0001-CMPT-with-sigma-proofs_Shake128_P256.
-PROTOCOL_ID is the fixed identifier of THREAT_MODEL D14, never the
-repository name or the author handle.
+3.2 Hashing. Fiat-Shamir challenges use the XOF duplex sponge of
+draft-irtf-cfrg-fiat-shamir-04 over SHAKE128 (rate 168 bytes). The
+state is the bytes absorbed so far and an offset. Init pads the 32-byte
+session identifier with zeros to one rate block. Absorb appends bytes
+and resets the offset; Squeeze(n) returns bytes offset to offset + n of
+SHAKE128 over the absorbed bytes. A challenge is 48 squeezed bytes read
+as a little-endian integer, reduced modulo the group order
+(DecodeField).
+The session identifier is DeriveSessionID(tag). Both are reproduced by
+testdata/ref against the draft's vectors.
+
+The tag is US-ASCII built from fixed-width fields:
+
+  PROTOCOL_ID-V01-EEEE-CMPT-with-sigma-proofs_Shake128_P256-DDD...D
+
+EEEE is the epoch (four digits). The last field is 64 lowercase hex
+characters: the first 32 bytes of SHAKE128 over the context and the
+encoding of CV, each preceded by its length as 4 little-endian bytes.
+Per-message data therefore enters the tag only as a fixed-width digest,
+never raw. PROTOCOL_ID is the fixed identifier of THREAT_MODEL D14,
+never the repository name or the author handle. The verifier builds the
+tag itself and never reads one from the client. The proof is the compact
+flavor (challenge and responses).
 HashToGroup is the RFC 9380 suite for P-256 with a distinct
 domain-separation tag per purpose (INV-GEN-2).
 
