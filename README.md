@@ -1,10 +1,9 @@
-# anoncreds (working name)
+# anoncreds
 
 Anonymous, scope-exclusive pseudonyms for joining a group, issued
 against an account without the server learning which account.
 
-Status: specification phase. No code yet. The name will change:
-it collides with Hyperledger AnonCreds.
+Status: specification phase. No code yet.
 
 What it is for:
 
@@ -33,11 +32,37 @@ What it does not provide:
 - Publicly verifiable credentials, multiple attributes, selective
   disclosure, revocation, or expiry.
 
+Compared with what exists (claims are goals until tests and review
+show them):
+
+- ARC (IETF/CFRG drafts): rate-limited tokens with counters. This
+  library is single-purpose: one pseudonym per account per scope, an
+  issue-once account model, and one unauthenticated message.
+- BBS with per-verifier pseudonyms (CFRG drafts): publicly verifiable
+  but needs pairings. This library is verified only by the issuing
+  server, needs no pairings, and uses P-256. If independent verifiers
+  are needed, BBS is the better fit.
+- Lattice rate-limited tokens (research): post-quantum, but about a
+  megabyte per proof and on candidate assumptions. No standard.
+
+What this library aims to add: a small fixed surface; account-to-
+pseudonym unlinkability that needs no computational assumption for
+the data the protocol creates; conformance to the CFRG proof layer
+with its published vectors, plus adversarial, differential and fuzz
+testing; and a machine-readable assumption registry with review dates
+and a cryptography bill of materials, so a future reviewer can tell
+what has stopped holding even if nobody maintains it.
+
+If every review-by date in docs/ASSUMPTIONS.txt is in the past, treat
+the library as unmaintained.
+
 Documents (read in this order):
 
 - docs/THREAT_MODEL.txt  who attacks what, what is and is not promised
 - docs/INVARIANTS.txt    testable invariants with IDs
 - docs/SPEC.txt          the construction (draft)
+- docs/ASSUMPTIONS.txt   what the security rests on, with review dates
+- docs/TEST_PLAN.txt     the tests, written before the code
 - docs/REFERENCES.txt    sources, and exactly what was read
 
 Toolchain (planned):

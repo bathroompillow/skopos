@@ -135,6 +135,34 @@ G9  Secret hygiene in our own code: secrets are never logged or
     formatted, and are compared in constant time.
 
 
+5A. CLAIMS BY ADVERSARY STRENGTH
+--------------------------------
+
+What holds against what, with the registry records that carry it
+(docs/ASSUMPTIONS.txt). The first two items are our own analysis and
+need independent review.
+
+  C1  The issuance request hides k perfectly (G3). Holds against
+      unbounded classical and quantum computation. [AS-8]
+  C2  Account-to-pseudonym link. The protocol creates only the
+      hiding request and the server's response about an account.
+      With a recovered k, nothing in them can be tested against k,
+      because every k is consistent with the request. Holds against
+      classical and quantum attackers who have only protocol data.
+      It does not cover out-of-band data, timing or network
+      metadata. [AS-8]
+  C3  The non-pseudonym fields of a registration (G4). Statistical,
+      conjectured in [ORRU]. [AS-9]
+  C4  Cross-scope unlinkability of pseudonyms (G5). Computational.
+      Holds classically. BROKEN retroactively by a quantum
+      attacker, who recovers k from one pseudonym and its scope.
+      [AS-1, AS-4, AS-10]
+  C5  Unforgeability, exclusivity and context binding (G1, G2, G6).
+      Computational, in idealised models. Holds classically. Broken
+      by a quantum attacker from the day such a machine exists.
+      [AS-1, AS-2, AS-3]
+
+
 6. WHAT IS NOT PROMISED
 -----------------------
 
@@ -156,7 +184,10 @@ G9  Secret hygiene in our own code: secrets are never logged or
     hiding. Forgery would be a prospective break only. No
     post-quantum claim is made. This is a design property, not an
     implementation gap: post-quantum pseudonyms of this kind are
-    still research (see REFERENCES).
+    still research (see REFERENCES). Mitigations that exist today:
+    servers store a hash of the pseudonym, not the pseudonym
+    (INV-NYM-6), and the transport uses a post-quantum hybrid key
+    exchange (outside the library). See SPEC section 8.
   - Key partitioning. A malicious server can give different
     clients different public parameters and so identify them. The
     library gives clients a parameter fingerprint to pin; how
@@ -196,6 +227,9 @@ G9  Secret hygiene in our own code: secrets are never logged or
      verifier's instance depends on the server's secret key.
   7  Honest parameter generation: the second generator H is derived
      by hashing to the group, so nobody knows log_G(H).
+
+The ledger above is kept in machine-readable form in
+docs/ASSUMPTIONS.txt, which is authoritative.
 
 Policy: one ciphersuite per major version, fixed by the server, with
 no client negotiation and no downgrade. The wire format carries the
@@ -252,18 +286,17 @@ golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
 10. OPEN DECISIONS
 ------------------
 
-  D1  DECIDED (provisional; changed from the previous draft):
-      P-256, as the suite sigma-proofs_Shake128_P256 of the CFRG
-      sigma-protocols draft (version 03). That draft publishes test
-      vectors for it, valid and adversarial, so the proof engine can
-      be checked against vectors we did not write; ARC also uses
-      P-256. The earlier worry about P-256 encodings is met by the
-      draft's own rule, enforced by us on top of any library
-      decoder. Cost: constant-time behaviour of P-256 point
-      arithmetic in Go must be reviewed first (D5); ristretto255 is
-      easier there and has no standard vectors for the sigma
-      proofs. ristretto255 may be added later as a second suite, by
-      amendment. Reopen only by amendment.
+  D1  DECIDED (owner confirmed): P-256, as the suite
+      sigma-proofs_Shake128_P256 of the CFRG sigma-protocols draft
+      (version 03). That draft publishes valid and adversarial
+      vectors for it, so the proof engine can be checked against
+      vectors we did not write. The draft's strict decoding rule is
+      enforced by us on top of any library decoder. Cost: P-256
+      point arithmetic in Go must be reviewed for constant time (D5).
+      Policy note: NIST IR 8547 (final) schedules quantum-vulnerable
+      public-key standards for deprecation after 2030 and
+      disallowance after 2035; see AS-1. ristretto255 may be added
+      later as a second suite, by amendment.
   D2  DECIDED: scope and context are opaque, caller-defined byte
       strings; the library assigns them no meaning. An empty scope
       or context is rejected (INV-NYM-5, INV-CTX-2). The scope
@@ -277,9 +310,26 @@ golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
       Still open: how the per-message context is bound (in the tag,
       or as an instance element). The Fiat-Shamir draft that defines
       the tag and sponge has not been read yet.
-  D7  The project name (the working name collides with Hyperledger
-      AnonCreds).
+  D7  DECIDED: the project name and the author identity are applied
+      once, at publication, by an external script that rewrites
+      history. No document states the name; only the README title
+      and go.mod carry it.
   D8  Suite migration design (section 7).
+  D11 After a policy-disallow date in the registry, should the
+      server API refuse registration unless the application sets an
+      override? Default today: report only (ASSUMPTIONS 3.2).
+  D12 Adopt BanKey, a hash of the pseudonym, as the only value an
+      application stores (INV-NYM-6).
+  D14 The wire protocol identifier used in the proof tag (the sigma
+      draft asks the application to put its own name, version and
+      epoch in the tag). It must be a fixed ASCII string that does
+      not contain the repository name, the author handle or anything
+      else that may change at publication, because it changes every
+      proof byte and every test vector. Pick it before any vector is
+      generated. Literature term to build on: "scope-exclusive
+      pseudonym" (verifiably derived for a scope, unique per scope).
+  D13 When to start a post-quantum suite: the largest proof size the
+      owner accepts, and the review bar (SPEC 8.5).
 
 
 11. SOURCES

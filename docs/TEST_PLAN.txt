@@ -141,6 +141,17 @@ SEC / API / DEP / DOC
   API-2    All verification failures return the same outcome.
   DEP-1/3  A CI check that go.mod versions match the reviewed list.
   DOC-1    A test greps README and SPEC for the required non-claims.
+  NYM-6    BanKey is deterministic, differs across scopes and suites,
+           and is not invertible by the API; the docs say to store it
+           instead of the pseudonym.
+  AST-1    The registry parser accepts the shipped file and rejects
+           unknown keys, duplicate keys, reused ids and bad dates.
+  AST-2    Each suite's primitive list is covered by records, and no
+           record names an unused primitive.
+  AST-3    Health with a clock after a review-by or policy date lists
+           that record; with a clock before, it does not.
+  AST-4    The generated CBOM validates against the CycloneDX 1.6
+           schema and lists every primitive with its quantum status.
 
 
 4. THE "MALICIOUS CLIENT" AND SERVER-VIEW SUITES
@@ -208,15 +219,66 @@ INV-TST-4 needs vectors that do not come from our own Go code. Plan:
   - No vectors exist in the literature for this construction.
 
 
-6. FUZZ AND CI
---------------
+6. FUZZING, DIFFERENTIAL AND OTHER TESTING
+------------------------------------------
 
-Fuzz targets: every decoder; the full server verification on random
-bytes; the issuance server on random bytes; the transcript builder
-(distinct inputs never collide). A crash or a hang fails the build.
+Fuzzing (INV-TST-5). Go's native coverage-guided fuzzing.
+  - Targets: every decoder; server verification on random bytes; the
+    issuance server on random bytes; the transcript builder (distinct
+    inputs never collide); the registry parser.
+  - Structure-aware targets: parse a valid message, then mutate one
+    field at a time (element, scalar, length, tag, suite ID) and
+    require rejection or an identical verdict from the reference.
+  - Stateful targets: random interleavings of issuance and
+    registration by several clients, with a failing issue-once store,
+    a ban list, retries and malformed messages; invariants are
+    checked after every step.
+  - Seeds: the CFRG valid and adversarial vectors, our M1 to M11
+    cases, and every crash input ever found, committed under
+    testdata. The corpus is minimized and kept.
+  - A short run on every change; a long scheduled run (hours, with the
+    race detector and a memory cap). A crash or a hang fails the run
+    and becomes a regression test.
+  - If the project is public, continuous fuzzing through a hosted
+    service that supports Go (for example OSS-Fuzz or ClusterFuzzLite)
+    in addition to our own scheduled job.
 
-CI (INV-TST-3): unit and property tests; the race detector; go vet and
-a staticcheck-class linter; govulncheck; fuzzing for a fixed budget
-per run with a stored corpus; a test that runs a real server and a
-real client over a loopback socket; and the dependency check (DEP).
-CI needs the toolchain to be declared per project, not assumed.
+Differential testing (INV-TST-6). The Python reference and the Go code
+receive the same inputs, including fuzz inputs, and must give the same
+verdict and the same bytes for every deterministic output.
+
+Mutation testing. Break the encoding and proof code on purpose (flip a
+comparison, drop a check, skip the identity test) and require some
+test to fail. Report the score; a floor is set in CI. This tests the
+tests.
+
+Property tests. Honest flows verify; encode and decode round-trip;
+pseudonym determinism and scope separation; BanKey properties.
+
+Timing tests. A statistical timing harness (dudect-style, written by
+us) on the server verification and on every scalar-dependent path,
+run on a quiet machine. Its result is a signal, not a proof, and the
+constant-time claim stays at AS-7 until a review closes it.
+
+Static and supply-chain checks. go vet; a staticcheck-class linter;
+govulncheck; a security linter; the dependency list against the
+reviewed list (DEP); reproducible-build comparison; pointer-check
+instrumentation in test builds.
+
+Platforms. Run the vectors and fuzz seeds on amd64 and arm64: the
+standard library's P-256 code uses different assembly per
+architecture, and Termux is arm64. Run 32-bit arm if the platform
+supports it.
+
+Resource limits. Benchmarks and fuzz runs with a memory cap show that
+oversized input is rejected before work proportional to its size.
+
+Registry checks (AST-1 to AST-4), run on every change and on a
+schedule, so a passed review-by date is noticed even when nobody is
+looking at the repository.
+
+CI (INV-TST-3). All of the above is invoked by plain scripts in the
+repository that run anywhere. Host-specific files are thin wrappers,
+because the hosting platform is not fixed. A test that runs a real
+server and a real client over a loopback socket is part of it. The
+toolchain is declared per project, not assumed.

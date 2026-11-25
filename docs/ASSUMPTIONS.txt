@@ -1,0 +1,232 @@
+# File: docs/ASSUMPTIONS.txt
+
+ASSUMPTION REGISTRY
+===================
+
+Status: DRAFT 0. This file is the single source of truth for what the
+library's security rests on, what a quantum or classical break would
+cost, and when each item must be reviewed. It is written for people
+and for machines. A future reviewer, human or automated, who learns
+that something below no longer holds can see exactly which promises
+fail, and nobody has to rely on the maintainer being around.
+
+The registry is embedded in the library (INV-AST-1) and checked in CI
+(INV-AST-3). Dates are ISO 8601 days.
+
+
+1. FORMAT
+---------
+
+Records are separated by one blank line. Lines starting with "#" are
+comments. A record is a list of "key: value" lines. A value that does
+not fit on one line continues on following lines that begin with
+exactly two spaces; the continuation is appended after one space.
+Keys are lower case. Unknown keys and duplicate keys are errors.
+
+Required keys:
+
+  id           AS-n, unique and never reused
+  name         short slug
+  statement    what is assumed, in one sentence
+  kind         assumption | idealised-model | conjecture |
+               unconditional | implementation
+  classical    holds | conjecture | unreviewed | unconditional |
+               broken
+  quantum      holds | unconditional | conjecture | broken | unknown |
+               not-applicable
+  if-broken    what stops being true, by claim ID (THREAT_MODEL G1..G9)
+  basis        sources, by key in docs/REFERENCES.txt
+  review-by    the last day this record is still considered reviewed
+
+Optional keys:
+
+  policy-deprecate-after   a regulator or standards-body date
+  policy-disallow-after    the same, for disallowance
+  policy-source            where that date comes from, and how well
+                           it was read
+  watch                    URLs a scheduled job fetches and compares
+
+A record whose classical or quantum value is "broken" must say in
+"if-broken" what the library does about it (INV-AST-3).
+
+Rules for changing this file: a record is never deleted and its id is
+never reused. A status may get worse without an amendment. It may get
+better only by an amendment to THREAT_MODEL and INVARIANTS first, with
+the evidence cited in basis. Each change is logged in the DEVLOG.
+
+
+2. RECORDS
+----------
+
+id: AS-1
+name: dl-ddh-p256
+statement: Discrete logarithm and decisional Diffie-Hellman are hard
+  in the P-256 group.
+kind: assumption
+classical: holds
+quantum: broken
+if-broken: Classical break: G1 to G6 all fail. Quantum break: G1, G2
+  and G6 fail from the day a capable machine exists; G5 fails
+  retroactively for every recorded pseudonym, because a pseudonym
+  determines the client secret. G3 and the non-pseudonym fields of
+  G4 stay unconditional.
+basis: SIGMA ORRU
+policy-deprecate-after: 2030-12-31
+policy-disallow-after: 2035-12-31
+policy-source: NIST IR 8547 (final, 27 October 2026), read through
+  secondary reports only; the primary text was not read. It names the
+  ECDSA, ECDH and EdDSA standards, not this protocol. Whether a
+  reviewer applies it here is their decision.
+review-by: 2027-06-30
+watch: https://datatracker.ietf.org/doc/draft-irtf-cfrg-sigma-protocols/
+
+id: AS-2
+name: mac-agm-3dl
+statement: The keyed-verification MAC is unforgeable in the algebraic
+  group model under the 3-DL assumption.
+kind: idealised-model
+classical: holds
+quantum: broken
+if-broken: G1, G2 and G6 fail: an attacker could register without a
+  credential.
+basis: ORRU
+review-by: 2027-03-31
+watch: https://eprint.iacr.org/2024/1552
+
+id: AS-3
+name: fs-sponge-ro
+statement: Fiat-Shamir challenges from the SHAKE128 duplex sponge
+  behave as a random oracle, and the proofs are simulation-extractable.
+kind: idealised-model
+classical: holds
+quantum: unknown
+if-broken: G1, G2, G6 fail (forged or moved proofs). Privacy of G3 is
+  not affected.
+basis: SIGMA
+review-by: 2027-03-31
+
+id: AS-4
+name: h2c-ro
+statement: Hash-to-curve for P-256 (an RFC 9380 suite using SHA-256)
+  behaves as a random oracle, so nobody knows a discrete-log relation
+  between H, the pseudonym bases and G.
+kind: idealised-model
+classical: holds
+quantum: holds
+if-broken: G4 and G5 fail if a relation with G becomes known.
+basis: SIGMA
+review-by: 2027-03-31
+
+id: AS-5
+name: keccak-sha2
+statement: SHAKE128 and SHA-256 have no structural weakness at the
+  security level claimed for suite 1.
+kind: assumption
+classical: holds
+quantum: holds
+if-broken: AS-3 and AS-4 fall with them: the same claims fail.
+basis: SIGMA
+policy-source: NIST is reported to expect no transition away from
+  SHA-2 or SHA-3; secondary reports only.
+review-by: 2027-06-30
+
+id: AS-6
+name: os-rng
+statement: The operating-system random source is correct and its
+  failure is reported.
+kind: assumption
+classical: holds
+quantum: holds
+if-broken: A weak source leaks client secrets through proof nonces
+  (G3, G4) and weakens server keys (G1).
+basis: SIGMA
+review-by: 2027-06-30
+
+id: AS-7
+name: constant-time-group
+statement: P-256 point arithmetic used by the library is constant-time
+  and complete, including on the server's verification path.
+kind: implementation
+classical: unreviewed
+quantum: not-applicable
+if-broken: Timing leaks the server's secret keys (G1) or client
+  secrets (G3, G4). No timing claim is made while this is unreviewed.
+basis: SIGMA
+review-by: 2027-01-31
+
+id: AS-8
+name: pedersen-hiding
+statement: The issuance request C' = k*X1 + s*G is uniformly
+  distributed for any k, because s is uniform.
+kind: unconditional
+classical: unconditional
+quantum: unconditional
+if-broken: Only an implementation fault (a non-uniform or reused s)
+  breaks it, and then G3 fails. Tested by INV-ISS and INV-RNG.
+basis: ORRU
+review-by: 2027-06-30
+
+id: AS-9
+name: registration-statistical
+statement: The registration elements U', CV and C1 are uniform and
+  independent of k and of the credential, and the proof is
+  statistically zero-knowledge.
+kind: conjecture
+classical: conjecture
+quantum: conjecture
+if-broken: G4 fails: a registration could be linked to its issuance.
+basis: ORRU SIGMA
+review-by: 2027-03-31
+
+id: AS-10
+name: nym-prf
+statement: The pseudonym k*T is a pseudorandom function of the scope
+  under DDH, with T from the random oracle of AS-4.
+kind: assumption
+classical: holds
+quantum: broken
+if-broken: G5 fails. Quantum: retroactively, for recorded pseudonyms.
+basis: ORRU
+review-by: 2027-06-30
+
+
+3. SUNSET AND REVIEW
+--------------------
+
+The maintainer may not be around. The following keep working without
+one.
+
+3.1 Embedded registry. The library embeds this file and exposes the
+parsed records (INV-AST-1). Applications and auditors read the
+assumptions from the binary they run, not from a document that may
+have drifted.
+
+3.2 Health report. The library exposes Health(now). It returns every
+record whose review-by has passed, whose policy dates have passed, or
+whose status is not "holds" or "unconditional" (INV-AST-3). It never
+panics and depends only on its input. What an application does with it
+is its choice. Default: report only. Whether registration should be
+refused after a policy-disallow date is open (THREAT_MODEL D11).
+
+3.3 CI review job. A scheduled job, independent of any one host
+(INV-TST-3), runs the registry tests, fails if any review-by falls
+within 30 days or has passed, and fetches every watch URL and stores
+its hash. A changed hash is reported, not failed: people judge
+whether it matters. A fork, a maintainer, or an automated reviewer
+that runs the job sees the problem even if nobody remembers the
+project.
+
+3.4 CBOM. A script writes a CycloneDX 1.6 cryptography bill of
+materials listing every primitive here with its classical and quantum
+status (CBOM entered CycloneDX in version 1.6, from general
+knowledge: check the schema). Scanners that look for
+quantum-vulnerable cryptography read that instead of guessing. The
+file is part of each release (INV-AST-4).
+
+3.5 Abandonment rule, stated in the README: if every review-by date is
+in the past, treat the library as unmaintained and do not use it for
+new deployments. A reviewer who finds a record broken should open a
+report that quotes its id.
+
+3.6 Post-quantum path. See SPEC section 8. The registry will gain
+records for any new suite before that suite ships (INV-AST-2).

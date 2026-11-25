@@ -27,6 +27,7 @@ Contents:
   5. Test vectors           (not yet written)
   6. Security assumptions and non-claims
   7. Non-goals
+  8. Extended support and the post-quantum path
 
 
 1. TARGET PROPERTIES
@@ -171,7 +172,9 @@ decoding rule of INV-ENC-1 applies, whatever a library accepts.
 3.2 Hashing. Fiat-Shamir challenges use the SHAKE128 duplex sponge as
 the CFRG Fiat-Shamir draft defines it (not yet read in full). The tag
 follows the draft's pattern, name-version-epoch-flavor-with-suite,
-for example NAME-V01-0001-CMPT-with-sigma-proofs_Shake128_P256.
+for example PROTOCOL_ID-V01-0001-CMPT-with-sigma-proofs_Shake128_P256.
+PROTOCOL_ID is the fixed identifier of THREAT_MODEL D14, never the
+repository name or the author handle.
 HashToGroup is the RFC 9380 suite for P-256 with a distinct
 domain-separation tag per purpose (INV-GEN-2).
 
@@ -217,3 +220,47 @@ Non-claims, stated here on purpose (INV-DOC-1):
     candidate).
   - Rate limiting of repeated registration attempts.
   - Anything about invites beyond binding a proof to a context.
+
+
+8. EXTENDED SUPPORT AND THE POST-QUANTUM PATH
+---------------------------------------------
+
+8.1 What suite 1 offers against a quantum adversary: see THREAT_MODEL
+section 5A. The account-to-pseudonym link and the issuance request do
+not depend on any computational assumption for the data the protocol
+creates. The pseudonym itself is breakable.
+
+8.2 BanKey. A server needs the pseudonym only while verifying a
+registration. It stores BanKey(scope, nym), a domain-separated hash
+(INV-NYM-6), never the pseudonym. A stolen database read later with a
+quantum computer then gives no client secret. The wire still carries
+the pseudonym, so the transport must use a post-quantum hybrid key
+exchange. That is outside the library and is stated in the README.
+
+8.3 Why there is no post-quantum suite yet. As reported in a NIST
+workshop talk of October 2026 (excerpt read), a post-quantum
+rate-limited token scheme used a candidate weak PRF from LWE and
+needed about 899 KB at a rate limit of 256; the lack of efficient
+post-quantum PRFs that compose with zero-knowledge proofs was named as
+the obstacle. Lattice anonymous credentials from standard assumptions
+are larger still. No standard exists.
+
+8.4 A hybrid does not fix privacy. Proving a classical statement and a
+post-quantum statement together protects soundness only while both
+hold, as the sigma-protocols draft notes in its post-quantum section.
+A classical pseudonym published beside a post-quantum one still lets a
+quantum adversary link a client through the classical one. A
+post-quantum suite must replace the pseudonym function, not accompany
+it.
+
+8.5 Triggers to start a second suite: an independently reviewed
+construction with scope-exclusive pseudonyms (a pseudorandom function
+proven in zero knowledge) on well-studied assumptions; a proof size the
+owner accepts (D13); a reference implementation with vectors; and new
+registry records before the suite ships (INV-AST-2).
+
+8.6 Hooks already in the design: the suite ID in every message and
+transcript, the parameter fingerprint, one suite per major version,
+and a registry per suite. A new suite means a new client secret, so
+migration opens a window in which banned clients could reroll. That
+migration must be designed (D8) before any second suite exists.
