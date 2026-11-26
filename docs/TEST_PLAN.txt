@@ -28,8 +28,9 @@ does not start until the one before it passes.
 
 Steps 1 and 2 touch no secret keys and are the cheapest place to
 find mistakes. The proof system (step 3) is the main code we write
-ourselves, because circl/zk has only single-relation dl and dleq
-proofs; it gets the strictest review.
+ourselves; no existing Go implementation of the sigma draft has been
+searched for or vetted, and circl's zk package has only
+single-relation dl and dleq proofs. It gets the strictest review.
 
 
 2. HOW A TEST IS SPECIFIED
@@ -288,5 +289,8 @@ looking at the repository.
 CI (INV-TST-3). All of the above is invoked by plain scripts in the
 repository that run anywhere. Host-specific files are thin wrappers,
 because the hosting platform is not fixed. A test that runs a real
-server and a real client over a loopback socket is part of it. The
-toolchain is declared per project, not assumed.
+server and a real client over a loopback socket is part of it. CI
+builds and tests twice, with and without the purego tag of
+filippo.io/nistec (formally verified fiat-crypto arithmetic versus
+the assembly backends). The toolchain is declared per project, not
+assumed.

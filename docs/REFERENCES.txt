@@ -114,5 +114,24 @@ POST-QUANTUM STATE (for THREAT_MODEL Q1)
 IMPLEMENTATION SOURCES
 
         cloudflare/circl v1.6.5: ecc/bls12381 and group packages read
-        at source level. Nothing was compiled or run. The P-256 path
-        has not been audited.
+        at source level. Nothing was compiled or run. Not used by the
+        current design.
+
+[NISTEC] filippo.io/nistec v0.0.4 (29 September 2025), pkg.go.dev and
+        repository README. Docs read. Release list from a third
+        party tracker (four releases); GO-2023-1595 from the Go
+        vulnerability database entry shown on pkg.go.dev. Source not
+        read.
+
+[BIGMOD] filippo.io/bigmod v0.1.0 (and a January 2026 pseudo-version),
+        pkg.go.dev. Docs read; "API is NOT stable". The standard
+        library copy (crypto/internal/fips140/bigmod, Go 1.26.6 and
+        1.26.7 docs) read for method names. Source not read.
+
+[GOSHA3] Go standard library crypto/sha3, pkg.go.dev (Go 1.24.3 and
+        master) and a source listing: SHAKE128 and SHAKE256 types.
+        Docs read.
+
+[RFC9380] RFC 9380, "Hashing to Elliptic Curves" (August 2023): cited
+        by [SIGMA] and [FS]; test vectors for P256_XMD:SHA-256_SSWU_RO_
+        in its appendix: NOT read.

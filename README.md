@@ -68,10 +68,12 @@ Documents (read in this order):
 
 Toolchain (planned):
 
-- Group: P-256 (the implementation is still to be vetted).
+- Group: P-256 through filippo.io/nistec (points) and filippo.io/bigmod
+  (scalars); both still to be read at source level.
 - Proofs: the CFRG sigma-protocols draft, suite
   sigma-proofs_Shake128_P256.
-- Hashing: SHAKE128 duplex sponge for Fiat-Shamir, SHA-256 inside the
-  RFC 9380 hash-to-curve suite.
+- Hashing: the standard library's crypto/sha3 (SHAKE128) for the
+  Fiat-Shamir duplex sponge, SHA-256 inside the RFC 9380 hash-to-curve
+  suite. Hash to curve itself is still to be decided.
 
 License: Apache-2.0.

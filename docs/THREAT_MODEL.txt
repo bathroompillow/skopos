@@ -259,29 +259,63 @@ Policy: every dependency of security-critical code is researched
 (past advisories, stability, support), recorded here, and pinned.
 Production and development dependencies are kept separate.
 
-P-256 arithmetic (implementation NOT YET CHOSEN, D5)
-  Read so far, at the source level of cloudflare/circl v1.6.5
-  (latest tag seen at drafting, November 2026), group package:
-    - group.P256 offers Mul, MulGen, HashToElement, HashToScalar
-      and RandomNonZeroScalar.
-    - Its element decoder accepts the identity, compressed and
-      uncompressed points. We do not rely on it: we enforce the
-      CFRG draft's rule on top (compressed only, prefix 02 or 03,
-      partial public-key validation, identity rejected).
-    - circl/zk offers only dl and dleq proofs. The composite proofs
-      here are written by us and are the main code to review.
-    - Advisories found so far concern BLS12-381 (identity handling,
-      trailing bytes in point decoding) and FourQ, not P-256. The
-      P-256 path has NOT been audited, and whether its point
-      arithmetic is constant-time and complete is UNREVIEWED.
-  Other candidates to review: the Go standard library's P-256 code
-  and the filippo.io/nistec module (not yet read).
-  Requirement: pin a version vetted at release time and re-check at
-  every bump (INV-DEP-3).
+Go standard library (crypto/sha3, crypto/sha256, crypto/rand)
+  crypto/sha3 has SHAKE128 (NewSHAKE128, SumSHAKE128) since Go 1.24
+  and is part of the Go FIPS 140 module. It replaces
+  golang.org/x/crypto/sha3, which is therefore NOT a dependency.
+  For the XOF duplex sponge, re-hashing with SumSHAKE128 is enough
+  (proofs squeeze once or twice); an incremental copy of the state
+  is an optimisation, not a need. Docs read; source not read.
 
-golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
-  NOT YET RESEARCHED. Required before first release.
+filippo.io/nistec v0.0.4 (P-256 points)  [NISTEC]
+  An exported copy of the standard library's nistec package, which
+  powers crypto/elliptic, crypto/ecdsa and crypto/ecdh, by the Go
+  cryptography maintainer. Its docs state: backend field arithmetic
+  from fiat-crypto or specialised assembly (not math/big),
+  constant-time and allocation-free byte-slice APIs, complete
+  addition formulas where possible, and no representable invalid
+  points. A purego build tag drops the assembly and relies on the
+  formally verified fiat-crypto arithmetic. API: Add, Double,
+  Negate, Equal, IsInfinity, ScalarMult, ScalarBaseMult, SetBytes,
+  Bytes, BytesCompressed, Select.
+  Facts to design around:
+    - SetBytes accepts every SEC 1 form (compressed, uncompressed,
+      the one-byte infinity). We must enforce the draft's rule
+      first: prefix 02 or 03, exactly 33 bytes, identity rejected.
+    - Scalars are 32-byte big-endian and must be reduced.
+  History and risk: four releases (the last on 29 September 2025);
+  v0.0.1 was affected by GO-2023-1595 (incorrect multiplication of
+  unreduced P-256 scalars), so v0.0.1 is forbidden. The README says
+  new upstream changes are applied periodically and contributions
+  go to the Go project, so the module may lag the standard
+  library's copy by up to a release cycle. Policy: pin v0.0.4, and
+  at every Go release diff it against the standard library's copy;
+  if it lags a security fix, vendor the standard library's version.
+  Review status: package docs read; source NOT read.
 
+filippo.io/bigmod (scalars mod the group order)  [BIGMOD]
+  An exported copy of crypto/internal/fips140/bigmod, which
+  implements crypto/rsa: constant-time big-integer arithmetic
+  modulo large moduli ("unlike math/big, suitable for
+  security-sensitive operations"). Has NewModulus, Nat.SetBytes
+  (rejects values not below the modulus, which is the canonical
+  decoding we need), SetOverflowingBytes, Add, Sub, Mul, Exp,
+  Equal, IsZero. Needed because witnesses and nonces are secret, so
+  math/big must not touch them (FS draft 8.2, sigma draft 7.6).
+  Risk: its docs say the API is NOT stable, and v0.1.0 is "up to
+  date with Go 1.24" while the standard library is at 1.27. Same
+  pin-and-diff policy as nistec. Open: wide reduction of 48 bytes
+  (D15); the standard library's copy has Mod, the module's copy
+  has not been confirmed to.
+  Review status: package docs read; source NOT read.
+
+Hash to curve for P-256 (RFC 9380, P256_XMD:SHA-256_SSWU_RO_)
+  NOT provided by any module above. See D16.
+
+cloudflare/circl
+  Not a dependency of this design. Read earlier at v1.6.5; its
+  advisories concern BLS12-381 and FourQ; see REFERENCES. It is the
+  fallback for hash to curve only (D16).
 
 10. OPEN DECISIONS
 ------------------
@@ -304,8 +338,11 @@ golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
   D3  The issuance-state interface the application must provide for
       issue-once (atomic put-if-absent keyed by account).
   D4  How clients pin and verify the server's parameter fingerprint.
-  D5  Choose and review the P-256 implementation: constant-time,
-      complete point arithmetic, including for the verifier.
+  D5  DECIDED (provisional): P-256 points from filippo.io/nistec,
+      scalars from filippo.io/bigmod, SHAKE128 from the standard
+      library (section 9). Still to do before any code relies on
+      them: read their source at the pinned versions, and review
+      constant-time behaviour on the verifier path (INV-ZK-13).
   D6  DECIDED: adopt draft-irtf-cfrg-sigma-protocols-03 and
       draft-irtf-cfrg-fiat-shamir-04 (both read; vectors reproduced
       by testdata/ref). The per-message context enters the tag as a
@@ -332,6 +369,16 @@ golang.org/x/crypto/sha3 (SHAKE128, for the duplex sponge)
       proof byte and every test vector. Pick it before any vector is
       generated. Literature term to build on: "scope-exclusive
       pseudonym" (verifiably derived for a scope, unique per scope).
+  D15 Scalar arithmetic on bigmod: decode (SetBytes), add, multiply,
+      and the wide reduction of 48 squeezed bytes. Without a
+      confirmed Mod, reduce as hi * (2^256 mod n) + lo from Mul and
+      Add; either way test against the draft's DecodeUint vectors.
+  D16 Hash to curve for P-256. No chosen module provides it.
+      Proposed: our own implementation of RFC 9380's SSWU map with
+      math/big, which is acceptable because every input is public
+      (a scope or a fixed tag), checked against the RFC's published
+      test vectors. Alternative: take it from circl, a large
+      dependency for one function. Needs the owner's decision.
   D13 When to start a post-quantum suite: the largest proof size the
       owner accepts, and the review bar (SPEC 8.5).
 

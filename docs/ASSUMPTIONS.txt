@@ -144,14 +144,16 @@ review-by: 2027-06-30
 
 id: AS-7
 name: constant-time-group
-statement: P-256 point arithmetic used by the library is constant-time
-  and complete, including on the server's verification path.
+statement: P-256 point arithmetic (filippo.io/nistec) and scalar
+  arithmetic (filippo.io/bigmod) are constant-time, and the point
+  arithmetic is complete, including on the server's verification
+  path.
 kind: implementation
 classical: unreviewed
 quantum: not-applicable
 if-broken: Timing leaks the server's secret keys (G1) or client
   secrets (G3, G4). No timing claim is made while this is unreviewed.
-basis: SIGMA
+basis: SIGMA NISTEC BIGMOD
 review-by: 2027-01-31
 
 id: AS-8
@@ -189,6 +191,19 @@ if-broken: G5 fails. Quantum: retroactively, for recorded pseudonyms.
 basis: ORRU
 review-by: 2027-06-30
 
+id: AS-11
+name: h2c-implementation
+statement: Our hash to curve for P-256 matches RFC 9380
+  (P256_XMD:SHA-256_SSWU_RO_) on all its published vectors, so nobody
+  knows a discrete logarithm between G, H and points derived from
+  scopes.
+kind: implementation
+classical: unreviewed
+quantum: not-applicable
+if-broken: The arguments for G3 and G4 assume nobody knows log_G(H)
+  and are not covered if it fails; a skewed map biases pseudonyms.
+basis: RFC9380
+review-by: 2027-03-31
 
 3. SUNSET AND REVIEW
 --------------------
