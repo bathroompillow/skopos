@@ -76,4 +76,11 @@ Toolchain (planned):
   Fiat-Shamir duplex sponge, SHA-256 inside the RFC 9380 hash-to-curve
   suite. Hash to curve itself is still to be decided.
 
+Checks (run from the repository root):
+
+- python3 testdata/ref/check.py   independent reference and vector checks
+- go test ./...                   the Go tests, with the toolchain in go.mod
+- go test ./internal/sponge -run '^$' -fuzz FuzzAbsorbSplitAndSqueezeChunks
+                                  a fuzz run (add -fuzztime 30s)
+
 License: Apache-2.0.

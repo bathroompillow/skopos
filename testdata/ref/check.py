@@ -21,6 +21,7 @@ A mismatch is a finding to report, never something to fix by guessing.
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import fs
 import p256
@@ -178,11 +179,67 @@ def check_sigma() -> None:
     check("SIGMA-03 p256/discrete_logarithm/batchable/A1 rejected", rejected)
 
 
+def read_vectors(path: Path) -> list[dict[str, list[str]]]:
+    """Parse the shared vector files (format described in their header)."""
+    blocks: list[dict[str, list[str]]] = []
+    cur: dict[str, list[str]] = {}
+    for raw in path.read_text().splitlines():
+        line = raw.rstrip("\n")
+        if line.startswith("#"):
+            continue
+        if not line.strip():
+            if cur:
+                blocks.append(cur)
+                cur = {}
+            continue
+        key, _, value = line.partition(" = ")
+        if not _:
+            key, value = line.rstrip(" =").strip(), ""
+        cur.setdefault(key.strip(), []).append(value.strip())
+    if cur:
+        blocks.append(cur)
+    return blocks
+
+
+def run_sponge_ops(v: dict[str, list[str]]) -> bytes:
+    s = fs.Sponge(H(v["SessionId"][0]))
+    out = b""
+    for op in v.get("op", []):
+        name, _, arg = op.partition(" ")
+        if name == "absorb":
+            s.absorb(H(arg))
+        elif name == "absorb-repeat":
+            h, count = arg.split(" ")
+            s.absorb(H(h) * int(count))
+        elif name == "absorb-range":
+            s.absorb(bytes(range(int(arg))))
+        elif name == "squeeze":
+            out += s.squeeze(int(arg))
+        else:
+            raise AssertionError("unknown op " + op)
+    return out
+
+
+def check_vector_file() -> None:
+    """The file shared with the Go tests must itself agree with the reference."""
+    path = Path(__file__).resolve().parents[1] / "vectors" / "fs04_shake128.txt"
+    for v in read_vectors(path):
+        vid = v["Id"][0]
+        if v["Function"][0] == "DuplexSponge":
+            check("vectors " + vid, run_sponge_ops(v) == H(v["Output"][0]))
+        elif v["Function"][0] == "DeriveSessionID":
+            check("vectors " + vid,
+                  fs.derive_session_id(H(v["Tag"][0])) == H(v["SessionId"][0]))
+        else:
+            raise AssertionError("unknown function in " + vid)
+
+
 def main() -> int:
     check_sponge()
     check_session_and_codec()
     check_sumcheck()
     check_sigma()
+    check_vector_file()
     failed = [name for name, ok in results if not ok]
     print(f"{len(results) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0
