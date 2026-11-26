@@ -152,6 +152,38 @@ PAR (parameters; INV-PAR-1 to INV-PAR-8)
   fingerprint out of the tag, accept a third pin, read H or a tag
   from input. Each must be caught.
 
+EPO (epochs; INV-EPO-1 to INV-EPO-6)
+  EPO-1    Two epochs never share a secret; the API cannot supply or
+           reuse k; the secret of one epoch is not a function of an
+           earlier one (no derivation path in the code).
+  EPO-2    A credential made in epoch e is refused in e+1, also with
+           otherwise identical parameters (PAR-4).
+  EPO-3    One reservation per account and epoch: a second request in
+           the same epoch is refused, the same C' gets the stored
+           response, and a new epoch accepts a new request. A holder
+           who lost the secret mid-epoch is refused until the next
+           epoch and is then served normally.
+  EPO-4    Field review across two epochs of one holder: no
+           registration field or transcript value repeats or is a
+           function of the earlier epoch.
+  EPO-5    At epoch end the client state is erased and the server's
+           BanKey set is dropped after the retention period.
+  EPO-6    The current epoch is accepted; the previous one only during
+           the grace period; a third is refused; an epoch carried in
+           a message is refused (PAR-5).
+  ORACLE   A simulated quantum adversary, modelled as a discrete-log
+           oracle, links all recorded registrations of one epoch and
+           none of another (planned, testdata/ref). With one secret
+           for all time the same adversary links every epoch: the
+           control that must fail. In a first simulation: 9 of 9
+           records linked with one secret, 3 of 9 with per-epoch
+           secrets. A documented result, not a proof.
+  BANS     A pseudonym banned in epoch e is not banned in e+1: a
+           documented test of the accepted cost.
+  Mutation targets: derive k_e from the previous secret, reuse k across
+  epochs, accept the previous epoch after the grace period. Each must
+  be caught.
+
 NYM / CTX / ANON
   NYM-1/4  Determinism, scope separation, and injective scope
            encoding (scope "a"+"bc" differs from "ab"+"c").

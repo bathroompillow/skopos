@@ -121,7 +121,20 @@ across scopes under DDH, and injective in k (THREAT_MODEL Q1).
 
 2.8 Issuance policy. Not part of the construction: 2.5 lets any number
 of issuances run for one account. Keeping to one credential per
-account is the issuer's policy (THREAT_MODEL section 8, INV-POL-1).
+account and epoch is the issuer's policy (THREAT_MODEL section 8,
+INV-POL-1).
+
+2.11 Epochs. Time is divided into epochs (THREAT_MODEL D18, D19). Each
+epoch has its own parameter set (3.4, the epoch field). At the start of
+an epoch the client samples a fresh secret k_e and runs issuance (2.5)
+under that epoch's parameters. It registers (2.6) with k_e and that
+credential during the epoch and erases both afterwards. Nothing in 2.5
+or 2.6 changes: only which secret and which parameters are used.
+Secrets of different epochs are independent, so pseudonyms of different
+epochs share no structure. A recorder who later recovers k_e (a quantum
+adversary, THREAT_MODEL Q1) links the registrations of epoch e and
+learns nothing about another epoch. The cost is that a pseudonym ban
+does not outlive its epoch (THREAT_MODEL section 6).
 
 2.9 Open points in this construction:
   - Re-check every equation, the issuance proofs and the k = 0 case
@@ -246,7 +259,9 @@ The full ledger is THREAT_MODEL section 7. In short:
 
 Non-claims, stated here on purpose (INV-DOC-1):
   - No post-quantum security. A future quantum attacker can link a
-    client's pseudonyms across scopes from recorded messages.
+    client's pseudonyms across scopes within one epoch from recorded
+    messages (2.11 bounds the window to one epoch).
+  - No ban persistence beyond an epoch (THREAT_MODEL section 6).
   - No network-layer anonymity.
   - No cryptographic enforcement of one credential per account: that
     is the issuer's policy and does not bind a malicious issuer or
@@ -279,7 +294,8 @@ Non-claims, stated here on purpose (INV-DOC-1):
 8.1 What suite 1 offers against a quantum adversary: see THREAT_MODEL
 section 5A. The account-to-pseudonym link and the issuance request do
 not depend on any computational assumption for the data the protocol
-creates. The pseudonym itself is breakable.
+creates. The pseudonym itself is breakable, and epochs (2.11) bound the
+damage to one epoch's registrations.
 
 8.2 BanKey. A server needs the pseudonym only while verifying a
 registration. It stores BanKey(scope, nym), a domain-separated hash
@@ -314,4 +330,6 @@ registry records before the suite ships (INV-AST-2).
 transcript, the parameter fingerprint, one suite per major version,
 and a registry per suite. A new suite means a new client secret, so
 migration opens a window in which banned clients could reroll. That
-migration must be designed (D8) before any second suite exists.
+migration must be designed (D8) before any second suite exists. With
+epochs (2.11) a new suite can start at an epoch boundary, where
+pseudonym bans end anyway, so the reroll window adds nothing for them.

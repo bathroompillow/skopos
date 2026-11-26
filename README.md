@@ -39,7 +39,10 @@ What it does not provide:
   holder was configured with the same, authentic pins is up to the
   deployment.
 - Post-quantum security. A future quantum attacker could link a
-  client's pseudonyms across scopes from recorded messages.
+  client's pseudonyms across scopes within one epoch from recorded
+  messages. Fresh secrets every epoch bound that window; they do not
+  remove it.
+- Bans that outlive an epoch. A pseudonym ban ends with its epoch.
 - Publicly verifiable credentials, multiple attributes, selective
   disclosure, revocation, or expiry.
 

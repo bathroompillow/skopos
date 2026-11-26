@@ -67,9 +67,10 @@ classical: holds
 quantum: broken
 if-broken: Classical break: G1 to G6 all fail. Quantum break: G1, G2
   and G6 fail from the day a capable machine exists; G5 fails
-  retroactively for every recorded pseudonym, because a pseudonym
-  determines the client secret. G3 and the non-pseudonym fields of
-  G4 stay unconditional.
+  retroactively for every recorded pseudonym of an epoch, because a
+  pseudonym determines that epoch's client secret; other epochs are
+  unaffected (AS-16). G3 and the non-pseudonym fields of G4 stay
+  unconditional.
 basis: SIGMA ORRU
 policy-deprecate-after: 2030-12-31
 policy-disallow-after: 2035-12-31
@@ -271,6 +272,23 @@ if-broken: An issuer could substitute, extend or individualise
   parameters without the holder noticing; AS-14 would then give no
   protection.
 basis: SIGMA
+review-by: 2027-03-31
+
+id: AS-16
+name: epoch-secret-independence
+statement: The secrets of different epochs are sampled fresh and
+  uniform, independently of each other, never derived from one
+  another. Pseudonyms of different epochs are then independent for any
+  adversary however powerful, and the issuance requests of different
+  epochs are independent for the same reason as AS-8 (fresh blinding
+  in each). Derived in this project; not reviewed.
+kind: unconditional
+classical: unreviewed
+quantum: unknown
+if-broken: A quantum attacker who recovers one epoch's secret could
+  link other epochs if the secrets were derived or reused; G5 would
+  fail across epochs.
+basis: ORRU
 review-by: 2027-03-31
 
 3. SUNSET AND REVIEW

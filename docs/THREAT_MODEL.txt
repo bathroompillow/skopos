@@ -106,8 +106,8 @@ Application  The code that links the library into a product. It is
 
   Case 1  Honest issuer following the one-credential-per-account
           policy. The application enforces the policy. With G2,
-          each account then has one pseudonym per scope, Sybil
-          accounts aside.
+          each account then has one pseudonym per scope per
+          epoch (SPEC 2.11), Sybil accounts aside.
   Case 2  Malicious issuer that deliberately issues several valid
           credentials to one account, on different secrets k1 and
           k2. NOT prevented, and not promised. This is not a
@@ -152,7 +152,10 @@ G2  Pseudonym exclusivity. For one credential-bound secret k and one
     of k and the scope, and the proof ties it to the credentialed
     k. "Same scope" means the same byte string; an application that
     gives one logical scope several encodings gives holders several
-    pseudonyms (INV-POL-4). G2 is per secret, not per account.
+    pseudonyms (INV-POL-4). G2 is per secret, not per account. With
+    one secret per epoch (SPEC 2.11), "one secret" means one per
+    epoch, and the pseudonyms of different epochs are unrelated by
+    design.
 
 G3  Issuance hiding. The holder's secret k is hidden from the issuer
     by the whole issuance transcript: the commitment C', the
@@ -186,8 +189,11 @@ G5  Registration anonymity and cross-scope unlinkability, analysed
     scopes cannot be linked by a verifier that does not know k.
     Computational only: DDH in the group and the random oracle for
     hash-to-group, and the proof must not leak (k, r1, r') beyond
-    its statement (AS-9, a conjecture). Neither (a) nor (b) follows
-    from G4, and G4 does not follow from them. Parameter pinning
+    its statement (AS-9, a conjecture). That is all within one epoch.
+    Across epochs the secrets are independent (AS-16), so the
+    pseudonyms of different epochs are unlinkable even for unbounded
+    computation. Neither (a) nor (b) follows from G4, and G4 does not
+    follow from them. Parameter pinning
     contributes to (a) only by keeping parameter fields out of the
     registration (INV-PAR-5); it gives neither (a) nor (b).
 
@@ -229,8 +235,11 @@ need independent review.
       conjectured in [ORRU]. [AS-9]
   C4  Cross-scope unlinkability of pseudonyms (G5). Computational.
       Holds classically. BROKEN retroactively by a quantum
-      attacker, who recovers k from one pseudonym and its scope.
-      [AS-1, AS-4, AS-10]
+      attacker, who recovers k_e from one pseudonym and its scope
+      and links that holder's registrations of that epoch. Other
+      epochs are not affected: their secrets are independent
+      (AS-16). The window is one epoch, not all recorded history.
+      [AS-1, AS-4, AS-10, AS-16]
   C5  Unforgeability, exclusivity and context binding (G1, G2, G6).
       Computational, in idealised models. Holds classically. Broken
       by a quantum attacker from the day such a machine exists.
@@ -251,22 +260,36 @@ need independent review.
     issuer's policy, not a cryptographic guarantee. An issuer or
     application that issues several credentials to one account, or
     bypasses its own store, is not constrained (Cases 2 and 5).
+  - Bans that outlive an epoch. A pseudonym ban lasts for the epoch
+    of that pseudonym. The holder has an unrelated secret and
+    pseudonym in the next epoch, so a ban cannot follow it. This is
+    inherent: carrying a pseudonym ban across epochs needs a test the
+    verifier can run on a banned pseudonym and a later registration,
+    and any such test links the two, which is what epochs remove.
+    Only account-level action survives (the issuer refuses
+    re-issuance), and it needs the application to know the account,
+    which it does not, by design.
   - Key recovery and rotation. See section 8.
     Cryptography cannot tell a client who lost a key from a banned
     client rerolling without linking them. A new credential is a
     new account. Rotating the server's keys is the same event for
     every account.
-  - Q1. Quantum computers. The pseudonym is injective in k, so a
-    future discrete-log attacker can recover k from one recorded
-    registration and link all of that client's pseudonyms. Account
-    links stay hidden because issuance requests are perfectly
-    hiding. Forgery would be a prospective break only. No
-    post-quantum claim is made. This is a design property, not an
-    implementation gap: post-quantum pseudonyms of this kind are
+  - Q1. Quantum computers. Within an epoch the pseudonym is injective
+    in the epoch secret k_e, so a future discrete-log attacker can
+    recover k_e from one recorded registration and link all of that
+    client's registrations of that epoch. Secrets are fresh and
+    independent every epoch (SPEC 2.11), so other epochs are not
+    affected: the exposure is bounded to the epoch, not removed, and
+    not the whole recorded history. Account links stay hidden
+    because issuance requests are perfectly hiding. Forgery would be
+    a prospective break only. No post-quantum claim is made. This is
+    a design property, not an implementation gap: post-quantum pseudonyms of this kind are
     still research (see REFERENCES). Mitigations that exist today:
     servers store a hash of the pseudonym, not the pseudonym
     (INV-NYM-6), and the transport uses a post-quantum hybrid key
-    exchange (outside the library). See SPEC section 8.
+    exchange (outside the library). Epochs bound the window; they do
+    not meet a requirement of no retroactive linking at all. See
+    SPEC section 8.
   - Parameter consistency (CP), meaning pin commonality. A malicious
     server can give different holders different public parameters,
     and then recognise a registration by trying its keys. A holder
@@ -363,6 +386,15 @@ issuer's policy or rely on a mechanism the library does not
 provide. No mechanism for enforcing it against a malicious issuer
 is proposed here. This design is ours, not from the literature, and
 needs independent review.
+
+Epochs. The policy is one credential per account per epoch
+(INV-EPO-3). Each epoch the holder samples a fresh secret and gets a
+fresh credential (SPEC 2.11), which also lets a holder who lost a
+device recover at the next epoch without a new account. The issuer
+learns that an account asked for a credential in an epoch, which is
+metadata it already has from authenticated issuance. If only active
+accounts re-issue, the anonymity set shrinks to them; an application
+that wants the larger set issues to every account in every epoch.
 
 
 9. DEPENDENCIES
@@ -503,6 +535,15 @@ cloudflare/circl
       signature scheme (quantum-vulnerable, but short-lived, so a
       break is prospective only), witness keys that are themselves
       pins, and a policy for witness failure.
+  D18 How an epoch is chosen and learned: a pinned schedule with the
+      epoch derived from the holder's clock, or one pin per epoch.
+      Never an epoch value that the server supplies per request,
+      which would be a marking channel (PARAMETERS 1). Clock skew at
+      a boundary needs a grace window (INV-EPO-6). Not designed.
+  D19 Epoch length. A shorter epoch shrinks the quantum exposure
+      window and also the lifetime of a ban; a longer one does the
+      opposite. It also sets how often holders re-issue and how often
+      pins change (lockout, PARAMETERS R6). The owner's decision.
   D13 When to start a post-quantum suite: the largest proof size the
       owner accepts, and the review bar (SPEC 8.5).
 

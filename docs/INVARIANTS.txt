@@ -148,6 +148,36 @@ INV-PAR-8  Fail closed. With no pin, or on any error, nothing is
            remains.
 
 
+EPO -- EPOCHS (BOUNDING THE QUANTUM WINDOW)
+-------------------------------------------
+
+INV-EPO-1  Fresh independent secret. For every epoch the client
+           samples a new uniform nonzero secret, independent of all
+           earlier ones and never derived from them or from a master
+           secret. The API has no way to supply or reuse k.
+           Test: two epochs never share a secret; no function of an
+           earlier secret reaches the sampler.
+INV-EPO-2  One epoch per credential. A credential is bound to its
+           epoch's parameters (INV-PAR-4; the fingerprint includes
+           the epoch) and is refused in any other epoch.
+INV-EPO-3  One credential per account per epoch (INV-POL-1). The same
+           C' in the same epoch gets the stored response.
+INV-EPO-4  Nothing carries over. No field of a registration and no
+           value in a transcript depends on a secret, credential or
+           pseudonym of another epoch. The pseudonym base depends on
+           the scope only.
+           Test: field review across two epochs; no value repeats.
+INV-EPO-5  Retention. At the end of an epoch the client erases the
+           epoch's secret and credential (best effort, INV-SEC-3) and
+           the server drops the epoch's BanKey set after the
+           retention period the application sets. Neither carries a
+           value into the next epoch.
+INV-EPO-6  Boundary. A verifier accepts the current epoch and, for a
+           grace period the application sets, the previous one: at
+           most two (INV-PAR-7). The epoch comes from the pinned
+           parameters and the pinned schedule, never from a message.
+
+
 RNG -- RANDOMNESS
 -----------------
 
@@ -256,11 +286,12 @@ POL -- APPLICATION OBLIGATIONS (NOT CRYPTOGRAPHIC GUARANTEES)
 The library supports these with API rails and tests. It cannot
 enforce them against a party that chooses not to comply.
 
-INV-POL-1  One credential per account. The issuing API requires an
-           atomic reservation keyed by the authenticated account
-           before it computes a response. The same commitment C'
-           gets the stored response; a different C' for the same
-           account is refused. The key is C', never proof bytes.
+INV-POL-1  One credential per account per epoch (INV-EPO-3). The
+           issuing API requires an atomic reservation keyed by the
+           authenticated account and the epoch before it computes a
+           response. The same commitment C' gets the stored
+           response; a different C' for the same account and epoch
+           is refused. The key is C', never proof bytes.
            Boundary: binds an honest issuer. A malicious issuer or
            application can bypass it (THREAT_MODEL Cases 2 and 5).
 INV-POL-2  Pin commonality (AS-14). The application configures every

@@ -152,6 +152,13 @@ in one of two cohorts. That is at most one bit and is inherent: a
 rotation needs two sets. An application that never rotates has one
 set and no parameter-based choice at all.
 
+With epochs (SPEC 2.11) every epoch boundary is such a rotation: each
+epoch has its own parameter set, so pins change every epoch, a holder
+needs the current and, during the grace period, the previous pin
+(INV-PAR-7, INV-EPO-6), and the issuer's choice at a boundary is still
+at most one bit. The epoch comes from the pinned schedule
+(THREAT_MODEL D18), never from a message.
+
 
 7. SECURITY ARGUMENT
 --------------------
@@ -200,7 +207,9 @@ implementation is correct (AS-15); or G4 or G5 themselves.
       protection. The API cannot tell where a pin came from; the
       documentation must say so.
   R6  Lockout. Fail closed means a rotation without updated pins
-      locks holders out until they are reconfigured.
+      locks holders out until they are reconfigured. With epochs this
+      happens at every boundary, so pins must be delivered ahead of
+      time.
   R7  Fingerprint collisions. 32 bytes of SHAKE128 give about 128-bit
       classical collision resistance (AS-5). A collision would let one
       pin cover two parameter sets.
