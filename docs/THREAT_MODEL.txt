@@ -17,21 +17,30 @@ invariant ID.
 1. PURPOSE
 ----------
 
-A user (the client) holds one secret per account. For each scope
-the client can derive a pseudonym that:
+In normal operation a user (the client) holds one secret per
+account: the issuer issues one credential per account (section 8).
+For each scope the client can derive a pseudonym that:
 
   - the server can verify was derived from a secret for which the
     server issued a credential, so a "valid-looking" but never
     issued secret is rejected;
-  - is the same every time for that secret and scope, so a client
-    cannot create a second pseudonym in a scope to evade a ban on
-    the first;
+  - is the same every time for that secret and scope, so a holder
+    cannot change the pseudonym by re-presenting or re-randomizing
+    the same credential;
   - the server cannot link to the account, to the issuance, or to
     the same client's pseudonyms in other scopes.
 
-Registration is ONE message from the client with no session and no
-account authentication. Only issuance is authenticated, and it
-happens once per account.
+Two things are needed to stop a banned holder from registering
+again in a scope, and only the first is cryptographic: (1) one
+secret gives one pseudonym per scope (G2), and (2) the holder
+obtains only one secret, which is the issuer's policy of issuing
+one credential per account (section 8). The library provides (1).
+It does not constrain an issuer that chooses to issue more than
+one credential to an account.
+
+Registration is ONE message from the client with no session, no
+account identifier and no account authentication. Only issuance is
+authenticated.
 
 The library is the cryptographic core only and is general: a scope
 and a context are opaque byte strings chosen by the caller. The
@@ -47,7 +56,10 @@ how invites work.
 Client     Holds the account secret k and a credential. Untrusted.
 Server     One entity that both issues credentials (it knows the
            accounts) and verifies registrations (it sees the
-           pseudonyms). Untrusted for privacy.
+           pseudonyms). Untrusted for privacy. Its issuance policy (one
+           credential per account) is its own obligation as the
+           relying party; nothing cryptographic binds it to it
+           (section 8).
 Application  The code that links the library into a product. It is
            trusted to call the API as documented. The API shape
            makes misuse hard where that is feasible (INV-API-*).
@@ -74,9 +86,12 @@ Application  The code that links the library into a product. It is
       one scope, a pseudonym for a secret nobody was issued, or
       keys of the server.
   A2  Malicious server. Chooses its own keys and parameters, sees
-      every message and stores everything. Wants: to link a
-      pseudonym to an account, to link pseudonyms across scopes,
-      or to build a membership list of accounts.
+      every message and stores everything. Controls every value it
+      contributes: the randomness u, the public parameters each
+      holder sees, whom it issues to, when, and what it refuses.
+      Wants: to mark a credential so as to recognise it later, to
+      link a pseudonym to an account, to link pseudonyms across
+      scopes, or to build a membership list of accounts.
   A3  Network observer. Sees traffic. Network-layer anonymity is
       out of scope (section 6).
   A4  Recorder with a future quantum computer. Stores today's
@@ -86,36 +101,95 @@ Application  The code that links the library into a product. It is
       dependency.
 
 
+4A. CASES AND THEIR BOUNDARIES
+------------------------------
+
+  Case 1  Honest issuer following the one-credential-per-account
+          policy. The application enforces the policy. With G2,
+          each account then has one pseudonym per scope, Sybil
+          accounts aside.
+  Case 2  Malicious issuer that deliberately issues several valid
+          credentials to one account, on different secrets k1 and
+          k2. NOT prevented, and not promised. This is not a
+          forgery: the issuer is issuing. Both credentials are
+          valid and their pseudonyms differ. No mechanism is
+          proposed for preventing it.
+  Case 3  Malicious issuer trying to mark an honest holder's
+          credential. Must be prevented (G4), relative to pin
+          commonality (AS-14).
+  Case 4  Malicious registration verifier trying to correlate
+          registrations. Must be prevented (G5).
+  Case 5  Malicious application that disregards bans or issuance
+          restrictions. Out of scope: the library cannot make an
+          application honour its own policy.
+  Case 6  Holder trying to change a same-scope pseudonym by
+          re-randomizing or re-presenting one credential. Must be
+          prevented (G2, which rests on G1).
+
+Getting a second credential through a second issuance is neither
+forging a credential nor re-randomizing one.
+
+
 5. WHAT IS PROMISED
 -------------------
 
 G1  Unforgeability and extractability. A valid registration exists
     only for a secret k on which the server issued a credential.
     This holds for adversaries that see other users' registrations
-    and collude (A1).
+    and collude (A1). A credential cannot be turned into a
+    credential on another secret: re-randomizing it keeps k.
     Assumes: the algebraic group model with 3-DL for the MAC (as
     analysed in [ORRU]), and a simulation-extractable proof system
     in the random oracle model (section 7).
+    G1 is not issuance uniqueness. A holder who gets a second
+    credential through a second issuance has forged nothing, and an
+    issuer that issues it is not forging either (Case 2).
 
-G2  Pseudonym exclusivity. For one credential and one scope there
-    is exactly one pseudonym that verifies. The client does not
-    choose it: it is a function of k and the scope, and the proof
-    ties it to the credentialed k.
+G2  Pseudonym exclusivity. For one credential-bound secret k and one
+    scope there is exactly one pseudonym that verifies, and it does
+    not change however the credential or the presentation is
+    re-randomized. The holder does not choose it: it is a function
+    of k and the scope, and the proof ties it to the credentialed
+    k. "Same scope" means the same byte string; an application that
+    gives one logical scope several encodings gives holders several
+    pseudonyms (INV-POL-4). G2 is per secret, not per account.
 
-G3  Issuance hiding. The issuance request is a perfectly hiding
-    commitment. The server learns nothing about k from it, even
-    with unbounded computation.
+G3  Issuance hiding. The holder's secret k is hidden from the issuer
+    by the whole issuance transcript: the commitment C', the
+    request proof and the issuer's own response. C' is uniform for
+    any k (AS-8). The request proof is perfectly witness-
+    indistinguishable for any hash function: for two witnesses of
+    the same statement a bijection of the prover's nonces gives the
+    identical proof (AS-12). Holds against unbounded computation,
+    given uniform and fresh s and proof nonces.
 
-G4  Registration anonymity. A registration message reveals nothing
-    about which credential it came from beyond the pseudonym.
-    Per [ORRU] this is statistical, conditional on the proofs being
-    statistically knowledge-sound (a conjecture for Schnorr-style
-    proofs, stated there).
+G4  Issuer-marking resistance. A malicious issuer cannot mark an
+    honest holder's credential so as to recognise it in a later
+    registration. The values the issuer controls are the randomness
+    u (and so U'), its public parameters, whom it issues to, when,
+    and what it refuses. For holders who share the same parameters
+    (CP, section 7) the registration is statistically independent of
+    everything the issuer saw at issuance, for unbounded computation
+    and an adaptive u (AS-13: derived in this project, not
+    reviewed). Not covered: marking by choosing between the pinned
+    parameter sets (at most one bit) or by individualising pins
+    (AS-14), through issuance timing or selective issuance (the
+    anonymity set is the holders under one parameter set at
+    registration time), or through network metadata. Pinned
+    parameters are necessary for G4, not sufficient: G4 also needs
+    AS-8, AS-12, AS-13 and honest client randomness.
 
-G5  Cross-scope unlinkability. Pseudonyms of one client in
-    different scopes cannot be linked by a server that does not
-    know k. Computational only: DDH in the group and the random
-    oracle for hash-to-group.
+G5  Registration anonymity and cross-scope unlinkability, analysed
+    separately. (a) A registration carries no account identifier and
+    no stable value except the pseudonym, which is stable within one
+    scope by design. (b) Pseudonyms of one holder in different
+    scopes cannot be linked by a verifier that does not know k.
+    Computational only: DDH in the group and the random oracle for
+    hash-to-group, and the proof must not leak (k, r1, r') beyond
+    its statement (AS-9, a conjecture). Neither (a) nor (b) follows
+    from G4, and G4 does not follow from them. Parameter pinning
+    contributes to (a) only by keeping parameter fields out of the
+    registration (INV-PAR-5); it gives neither (a) nor (b).
 
 G6  Context binding. A registration verifies only for the context
     it was made for (scope, invite, and any server nonce). It does
@@ -170,9 +244,14 @@ need independent review.
     cookies, timing, traffic analysis). The deployment must send
     registration over a fresh anonymous connection. We document
     this; we cannot enforce it.
-  - Sybil resistance. One account gets one credential; creating
-    many accounts is the application's policy problem.
-  - Key recovery and rotation. See "Issue-once" in section 8.
+  - Sybil resistance. Creating many accounts is the application's
+    policy problem.
+  - Account-level issuance uniqueness. The application intends to
+    issue one credential per account (section 8), but this is the
+    issuer's policy, not a cryptographic guarantee. An issuer or
+    application that issues several credentials to one account, or
+    bypasses its own store, is not constrained (Cases 2 and 5).
+  - Key recovery and rotation. See section 8.
     Cryptography cannot tell a client who lost a key from a banned
     client rerolling without linking them. A new credential is a
     new account. Rotating the server's keys is the same event for
@@ -188,10 +267,22 @@ need independent review.
     servers store a hash of the pseudonym, not the pseudonym
     (INV-NYM-6), and the transport uses a post-quantum hybrid key
     exchange (outside the library). See SPEC section 8.
-  - Key partitioning. A malicious server can give different
-    clients different public parameters and so identify them. The
-    library gives clients a parameter fingerprint to pin; how
-    clients learn the right fingerprint is the deployment's job.
+  - Parameter consistency (CP), meaning pin commonality. A malicious
+    server can give different holders different public parameters,
+    and then recognise a registration by trying its keys. A holder
+    cannot detect this alone: its view is the same whether or not
+    the others were treated alike, and the argument holds for any
+    credential scheme whose verification depends on issuer
+    parameters. The library ENFORCES (INV-PAR-*) that a holder uses
+    only a parameter set whose full canonical encoding hashes to a
+    pin it was configured with, that transcripts bind the
+    fingerprint, that no message carries a parameter, and that a
+    server holds at most two explicit key sets. It CANNOT enforce
+    (AS-14) that all holders were configured with the same,
+    authentic pins. The issuer can still choose, per holder, between
+    the pinned sets (at most one bit) and can individualise what is
+    outside the parameter set, such as scopes and contexts. See
+    docs/PARAMETERS.txt.
   - Invite secrecy. An invite is a bearer token. Delivering an
     invite from the server to an account links that account to the
     pseudonym that uses it, so invites must pass between members.
@@ -227,6 +318,9 @@ need independent review.
      verifier's instance depends on the server's secret key.
   7  Honest parameter generation: the second generator H is derived
      by hashing to the group, so nobody knows log_G(H).
+  8  Pin commonality (AS-14): the honest holders of an anonymity set
+     were configured with the same, authentic pins. The library
+     enforces the use of pins (AS-15), not their commonality.
 
 The ledger above is kept in machine-readable form in
 docs/ASSUMPTIONS.txt, which is authoritative.
@@ -240,16 +334,35 @@ clients can reroll. It must be designed in the spec before any
 second suite exists.
 
 
-8. ISSUE-ONCE (PROPOSED, NEEDS REVIEW)
---------------------------------------
+8. ISSUANCE POLICY (APPLICATION OBLIGATION)
+-------------------------------------------
 
-The server issues at most one credential per account. The issuance
-request is a perfectly hiding commitment, so the server stores no
-value tied to k. If a client must receive its credential again, the
-server returns the stored response only when the request bytes are
-identical to the original; any different request is refused. This
-design is ours, not from the literature. It trades recoverability
-for anonymity on purpose, and it needs independent review.
+The application intends to issue at most one credential per
+account. This is an issuer-side policy, not a property of the
+cryptography: the construction of SPEC 2.5 lets any number of
+issuances run for one account, and the issuance request is a
+perfectly hiding commitment, so nobody can tell whether two
+requests carry the same k. An issuer that disregards the policy
+issues credentials on different secrets, valid and unforged (Case 2).
+
+What the library provides is a safety rail for an honest issuer, not
+a guarantee against a malicious one: the issuing API requires an
+atomic reservation keyed by account (INV-POL-1). A repeated request
+with the same commitment C' gets the stored response; a request
+with a different C' for the same account is refused. The key is C',
+never the request's proof bytes, which are not deterministic. The
+stored values are issuance records. The stored C' is perfectly
+hiding and never appears in a registration, so it is not an
+identifier in registration (AS-13 counts it in the issuer's view).
+
+Boundaries. The policy does not constrain an issuer or application
+that bypasses the store, and it is the issuer's own interest as the
+relying party that makes it worth keeping. If issuer and verifier
+were ever different parties, the verifier would have to trust the
+issuer's policy or rely on a mechanism the library does not
+provide. No mechanism for enforcing it against a malicious issuer
+is proposed here. This design is ours, not from the literature, and
+needs independent review.
 
 
 9. DEPENDENCIES
@@ -336,8 +449,13 @@ cloudflare/circl
       or context is rejected (INV-NYM-5, INV-CTX-2). The scope
       derives the pseudonym; the context only binds the proof.
   D3  The issuance-state interface the application must provide for
-      issue-once (atomic put-if-absent keyed by account).
-  D4  How clients pin and verify the server's parameter fingerprint.
+      its one-credential-per-account policy (INV-POL-1: an atomic
+      reservation keyed by account, with the commitment C' as the
+      idempotency key).
+  D4  How holders are configured with the common pins and how
+      rotations are announced (AS-14, deployment). The library
+      enforces the use of pins and bounds them to two; it cannot
+      make them common or authentic. G4 and G5 depend on it.
   D5  DECIDED (provisional): P-256 points from filippo.io/nistec,
       scalars from filippo.io/bigmod, SHAKE128 from the standard
       library (section 9). Still to do before any code relies on
@@ -379,6 +497,12 @@ cloudflare/circl
       (a scope or a fixed tag), checked against the RFC's published
       test vectors. Alternative: take it from circl, a large
       dependency for one function. Needs the owner's decision.
+  D17 Optional parameter attestation to help establish pin
+      commonality: independent witnesses or a transparency log. Not
+      in the first release and not designed. It would need a
+      signature scheme (quantum-vulnerable, but short-lived, so a
+      break is prospective only), witness keys that are themselves
+      pins, and a policy for witness failure.
   D13 When to start a post-quantum suite: the largest proof size the
       owner accepts, and the review bar (SPEC 8.5).
 

@@ -1,0 +1,208 @@
+# File: docs/PARAMETERS.txt
+
+PARAMETERS: CANONICAL, PINNED, NEVER PER HOLDER
+===============================================
+
+Status: DRAFT 0. Proposed together with INV-PAR-1 to INV-PAR-8,
+AS-14 and AS-15. Companion of THREAT_MODEL, INVARIANTS and SPEC 3.4.
+
+This document does not change the construction (SPEC 2), P-256 or
+hash to curve. It closes one marking channel: public parameters
+that a malicious issuer could hand to different holders.
+
+PARAMETER PINNING IS NECESSARY FOR G4 AND G5 BUT PROVES NEITHER. G4
+also needs AS-8, AS-12, AS-13 and honest client randomness. G5 needs
+AS-9, DDH and the random oracle. Pinning removes one channel only.
+
+
+1. WHAT THE ISSUER CONTROLS
+---------------------------
+
+Inside the parameter set (made canonical and pinned here):
+  X0, X1   the two public elements of the issuer's key
+  epoch    a number that enters every proof tag
+
+Outside the parameter set (NOT covered by pinning; see section 8):
+  u            the issuance randomness (handled by AS-13)
+  whom, when   selective issuance and timing
+  scope        the string a pseudonym is derived from
+  context      the invite or other value bound into a proof
+  the network  addresses, timing, traffic
+
+Suite constants are not parameters. G, H, the hash-to-curve tags,
+the Fiat-Shamir tag format, the hashes and the encodings are fixed
+by the suite and derived by the library. They are never read from
+input, so the issuer cannot choose them (INV-PAR-1).
+
+
+2. CANONICAL PARAMETERS, SUITE 1 VERSION 1
+------------------------------------------
+
+One encoding, 72 bytes, no optional or extension field:
+
+  type tag   1 byte    fixed value meaning "parameters"
+  suite ID   1 byte    1 = P-256, SHAKE128, RFC 9380 SSWU RO
+  version    2 bytes   big-endian, 1
+  epoch      2 bytes   big-endian, 0 to 9999
+  X0        33 bytes   compressed point, not the identity
+  X1        33 bytes   compressed point, not the identity
+
+Fingerprint: the first 32 bytes of SHAKE128 over a fixed-width
+domain tag followed by the 72 bytes. The domain tag carries the
+protocol identifier of THREAT_MODEL D14. Every field of the
+encoding is under the hash, so changing the suite, the version, the
+epoch, X0 or X1 changes the fingerprint.
+
+
+3. WHAT THE LIBRARY ENFORCES
+----------------------------
+
+Holder side. Parameters come from a single call the application
+makes with its configured pins. The call:
+
+  1. decodes the canonical encoding (any other form is refused);
+  2. validates X0 and X1 (on the curve, not the identity,
+     compressed);
+  3. refuses an unknown suite or version;
+  4. recomputes the fingerprint from the bytes;
+  5. compares it, in constant time, with every configured pin;
+  6. refuses if no pin matches, including when no pin is configured;
+  7. returns an immutable parameter object, the only thing the
+     other operations accept.
+
+A credential records the fingerprint it was issued under.
+Registration refuses a credential unless the parameter object has
+the same fingerprint. The fingerprint is part of every Fiat-Shamir
+tag, so a proof made under one parameter set fails under another,
+even when only X0 or only the epoch differs. No message carries a
+parameter, epoch or key identifier.
+
+Server side. An issuer or verifier is built from one key set (x0,
+x1, epoch). A verifier may also hold one retired key set during a
+rotation window and nothing else. The issuing and verifying calls
+take no parameter argument.
+
+Limit of server-side enforcement. A malicious issuer controls its
+own code, so nothing here stops it from building many key sets. What
+the library does is make that impossible to do by accident, and make
+every holder refuse any parameter set it was not configured with.
+
+
+4. ENFORCED VERSUS ASSUMED
+--------------------------
+
+  Property                                 Class
+  ---------------------------------------  --------------------------
+  A holder uses only pinned parameters     Enforced (AS-15)
+  Parameters cannot be extended, shrunk
+    or substituted in a message            Enforced (AS-15)
+  The fingerprint binds every field and
+    every transcript                       Enforced (AS-15)
+  Unknown or unpinned suite or version     Enforced (AS-15)
+  A holder's pins are the common pins      Deployment (AS-14)
+  The pins are authentic                   Deployment (AS-14)
+  Rotations are announced to all alike     Deployment (AS-14)
+  The issuer's choice between two pinned
+    sets (at most one bit)                 Residual (section 8)
+  Scopes and contexts are common           Deployment (INV-POL-5)
+
+An enforced property here is an implementation claim. It is tested
+(TEST_PLAN PAR and marking checks) but unreviewed, hence "unreviewed"
+in the registry.
+
+
+5. API AND IMPLEMENTATION IMPACT
+--------------------------------
+
+Draft shape (final names belong to SPEC 4):
+
+  Pins         an explicit set of at most two fingerprints; empty
+               refuses everything
+  Params       immutable; no exported constructor except Generate
+               (server) and Parse (holder, takes Pins)
+  Fingerprint  32 bytes
+  Credential   keeps the fingerprint it was issued under
+  Client       built from Pins; every operation takes a Params
+  Issuer       built from one ServerKey; no parameter argument
+  Verifier     built from one current ServerKey and at most one
+               retired one; no parameter argument
+
+New code: an internal parameters package (encode, decode, validate,
+fingerprint), about 150 lines. Changes elsewhere: the tag builder
+takes the fingerprint and the epoch from Params; the credential type
+stores the fingerprint; the client and server constructors take pins
+or key sets. No change to the sponge, hash to curve, the sigma
+relations or the credential mathematics. The existing internal
+sponge package is untouched.
+
+
+6. UPGRADES AND ROTATION
+------------------------
+
+A new suite or version is a new parameter set with a new
+fingerprint. It takes effect for a holder only when the application
+adds its pin. There is no discovery, no negotiation and no downgrade
+below the configured pins. A credential is bound to one suite
+version and is not converted. Moving holders to a new suite opens a
+window in which banned holders could reroll (THREAT_MODEL D8), so it
+is a policy decision, not a switch.
+
+A rotation window (one retired key set) lets the issuer put a holder
+in one of two cohorts. That is at most one bit and is inherent: a
+rotation needs two sets. An application that never rotates has one
+set and no parameter-based choice at all.
+
+
+7. SECURITY ARGUMENT
+--------------------
+
+Let Pins(j) be holder j's configured pins, at most two. By INV-PAR-2
+to INV-PAR-5, every transcript of holder j is computed under a
+parameter set whose fingerprint is in Pins(j), and no message
+carries a parameter. Suppose the pins are common (AS-14): Pins(j) =
+P for all holders in the anonymity set. Then any parameter the
+issuer uses with any holder lies in P, and its only parameter-based
+freedom is which member of P to issue a holder under: at most
+log2 |P| <= 1 bit.
+
+For a fixed parameter set, nothing else the issuer controls marks a
+credential (AS-13, derived and unreviewed). The two arguments
+together give the following, and nothing stronger: parameters are
+not an additional marking channel beyond one cohort bit.
+
+A holder's refusal of an unpinned set tells the issuer that this
+holder does not hold that pin. Under pin commonality that is no
+information. Under a violation it identifies the deviating holder,
+which only the issuer's own mistake could cause.
+
+This argument does NOT show: that pins are common or authentic; that
+cohorts are large; that scopes or contexts are common; that the
+implementation is correct (AS-15); or G4 or G5 themselves.
+
+
+8. RESIDUAL RISKS
+-----------------
+
+  R1  Pin distribution. An issuer that also distributes the client
+      build or the pins can individualise them. The library cannot
+      detect it (AS-14). Mitigations are outside the library:
+      reproducible builds, an independent distribution channel, a
+      transparency log (not designed, THREAT_MODEL D17).
+  R2  Rotation cohorts. One bit per rotation window, with cohort
+      sizes the issuer influences. Avoid rotations, or make them
+      rare and announced.
+  R3  Scopes and contexts. The server sees them in clear and can
+      give different ones to different holders (INV-POL-5). This is
+      the same kind of channel as parameters and is not closed here.
+  R4  Selective issuance and timing. The anonymity set is the
+      holders under one set at registration time.
+  R5  Pin source. A pin fetched from the issuer per session gives no
+      protection. The API cannot tell where a pin came from; the
+      documentation must say so.
+  R6  Lockout. Fail closed means a rotation without updated pins
+      locks holders out until they are reconfigured.
+  R7  Fingerprint collisions. 32 bytes of SHAKE128 give about 128-bit
+      classical collision resistance (AS-5). A collision would let one
+      pin cover two parameter sets.
+  R8  Unreviewed implementation. AS-15 is a claim about code that
+      does not exist yet.

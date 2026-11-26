@@ -7,13 +7,16 @@ Status: specification phase. No code yet.
 
 What it is for:
 
-A client holds one secret per account. For each scope (for example
-a channel) it derives a pseudonym that the server can check came
-from a secret the server issued a credential for, that is the same
-every time for that secret and scope (so a ban cannot be evaded by
-rerolling), and that the server cannot link to the account, to the
-issuance, or to the client's pseudonyms in other scopes.
-Registration is a single unauthenticated message.
+A client normally holds one secret per account. For each scope (for
+example a channel) it derives a pseudonym that the server can check
+came from a secret the server issued a credential for, that is the
+same every time for that secret and scope (so a holder cannot change
+it by re-presenting the same credential), and that the server cannot
+link to the account, to the issuance, or to the client's pseudonyms
+in other scopes, if all holders use the same server parameters.
+Stopping a banned holder from getting a new secret is the issuer's
+policy of one credential per account, which the cryptography does not
+enforce. Registration is a single unauthenticated message.
 
 How:
 
@@ -26,7 +29,15 @@ What it does not provide:
 - Network-layer anonymity. Send registration over a fresh anonymous
   connection.
 - Sybil resistance, key recovery, or key rotation without a reroll
-  window. One account gets one credential.
+  window.
+- Cryptographic enforcement of one credential per account. That is
+  the issuer's policy: a malicious issuer can issue several
+  credentials to one account, and a malicious application can ignore
+  its own bans.
+- Protection from an issuer that gives different holders different
+  pins. The library accepts only pinned parameters; that every
+  holder was configured with the same, authentic pins is up to the
+  deployment.
 - Post-quantum security. A future quantum attacker could link a
   client's pseudonyms across scopes from recorded messages.
 - Publicly verifiable credentials, multiple attributes, selective
@@ -36,8 +47,9 @@ Compared with what exists (claims are goals until tests and review
 show them):
 
 - ARC (IETF/CFRG drafts): rate-limited tokens with counters. This
-  library is single-purpose: one pseudonym per account per scope, an
-  issue-once account model, and one unauthenticated message.
+  library is single-purpose: one pseudonym per secret per scope, an
+  issuer policy of one credential per account, and one
+  unauthenticated message.
 - BBS with per-verifier pseudonyms (CFRG drafts): publicly verifiable
   but needs pairings. This library is verified only by the issuing
   server, needs no pairings, and uses P-256. If independent verifiers
@@ -46,12 +58,14 @@ show them):
   megabyte per proof and on candidate assumptions. No standard.
 
 What this library aims to add: a small fixed surface; account-to-
-pseudonym unlinkability that needs no computational assumption for
-the data the protocol creates; conformance to the CFRG proof layer
-with its published vectors, plus adversarial, differential and fuzz
-testing; and a machine-readable assumption registry with review dates
-and a cryptography bill of materials, so a future reviewer can tell
-what has stopped holding even if nobody maintains it.
+pseudonym unlinkability that, by an argument derived in this project
+and not yet reviewed, needs no computational assumption for the data
+the protocol creates, provided holders share the issuer's parameters;
+conformance to the CFRG proof layer with its published vectors, plus
+adversarial, differential and fuzz testing; and a machine-readable
+assumption registry with review dates and a cryptography bill of
+materials, so a future reviewer can tell what has stopped holding
+even if nobody maintains it.
 
 If every review-by date in docs/ASSUMPTIONS.txt is in the past, treat
 the library as unmaintained.
@@ -63,6 +77,7 @@ Documents (read in this order):
 - docs/SPEC.txt          the construction (draft)
 - docs/ASSUMPTIONS.txt   what the security rests on, with review dates
 - docs/TEST_PLAN.txt     the tests, written before the code
+- docs/PARAMETERS.txt    canonical parameters and how they are pinned
 - docs/REFERENCES.txt    sources, and exactly what was read
 - testdata/ref/          independent Python reference and vector checks
 

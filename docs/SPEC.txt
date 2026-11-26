@@ -119,7 +119,9 @@ and the commitment C1 hides k perfectly. The only value that depends
 on k beyond that is nym = k*T, which is a PRF output: unlinkable
 across scopes under DDH, and injective in k (THREAT_MODEL Q1).
 
-2.8 Issue-once. See THREAT_MODEL section 8 (proposed, needs review).
+2.8 Issuance policy. Not part of the construction: 2.5 lets any number
+of issuances run for one account. Keeping to one credential per
+account is the issuer's policy (THREAT_MODEL section 8, INV-POL-1).
 
 2.9 Open points in this construction:
   - Re-check every equation, the issuance proofs and the k = 0 case
@@ -181,11 +183,13 @@ testdata/ref against the draft's vectors.
 
 The tag is US-ASCII built from fixed-width fields:
 
-  PROTOCOL_ID-V01-EEEE-CMPT-with-sigma-proofs_Shake128_P256-DDD...D
+  PROTOCOL_ID-V01-EEEE-CMPT-with-sigma-proofs_Shake128_P256-F-D
 
-EEEE is the epoch (four digits). The last field is 64 lowercase hex
-characters: the first 32 bytes of SHAKE128 over the context and the
-encoding of CV, each preceded by its length as 4 little-endian bytes.
+EEEE is the epoch (four digits), taken from the pinned parameters. F is
+the parameter fingerprint (3.4), 64 lowercase hex characters. D, the
+last field, is 64 lowercase hex characters: the first 32 bytes of
+SHAKE128 over the context and the encoding of CV, each preceded by its
+length as 4 little-endian bytes.
 Per-message data therefore enters the tag only as a fixed-width digest,
 never raw. PROTOCOL_ID is the fixed identifier of THREAT_MODEL D14,
 never the repository name or the author handle. The verifier builds the
@@ -203,6 +207,25 @@ the implementation, before the header: an issuance request is one
 is two elements and a 96-byte proof (162 bytes); a registration is
 four elements (nym, U', CV, C1) and a 128-byte proof (260 bytes).
 
+3.4 Parameters. The issuer chooses two public elements, X0 and X1, and
+an epoch. Everything else is a suite constant that the library
+derives: G, H (INV-GEN-1), the hash-to-curve and Fiat-Shamir tags and
+the encodings. None of them is read from input. A parameter set is one
+canonical 72-byte encoding for suite 1 version 1:
+
+  type tag   1 byte    fixed value meaning "parameters"
+  suite ID   1 byte    1 = P-256, SHAKE128, RFC 9380 SSWU RO
+  version    2 bytes   big-endian, 1
+  epoch      2 bytes   big-endian, 0 to 9999 (the EEEE of the tag)
+  X0        33 bytes   compressed, not the identity
+  X1        33 bytes   compressed, not the identity
+
+The fingerprint is 32 bytes of SHAKE128 over a fixed-width domain tag
+(which carries the protocol identifier of THREAT_MODEL D14) followed
+by this encoding. A holder accepts parameters only if the recomputed
+fingerprint equals a pin it was configured with (INV-PAR-2), and a
+credential records the fingerprint it was issued under (INV-PAR-4).
+See docs/PARAMETERS.txt.
 
 6. SECURITY ASSUMPTIONS AND NON-CLAIMS
 --------------------------------------
@@ -211,15 +234,27 @@ The full ledger is THREAT_MODEL section 7. In short:
 
   - Unforgeability: algebraic group model with 3-DL for the MAC, and
     a simulation-extractable proof system in the random oracle model.
-  - Issuance hiding: perfect (Pedersen commitment).
-  - Registration anonymity: statistical, conditional on the proofs
-    being statistically knowledge-sound.
-  - Cross-scope unlinkability: DDH and the random oracle.
+  - Issuance hiding: the commitment is perfectly hiding (AS-8) and
+    the request proof is perfectly witness-indistinguishable (AS-12,
+    derived in this project, not reviewed).
+  - Issuer-marking resistance: statistical independence of the
+    registration from the issuance view (AS-13, derived, not
+    reviewed), under parameter consistency (CP, AS-14).
+  - Registration anonymity and cross-scope unlinkability: DDH, the
+    random oracle, and zero-knowledge of the proof (AS-9, a
+    conjecture).
 
 Non-claims, stated here on purpose (INV-DOC-1):
   - No post-quantum security. A future quantum attacker can link a
     client's pseudonyms across scopes from recorded messages.
   - No network-layer anonymity.
+  - No cryptographic enforcement of one credential per account: that
+    is the issuer's policy and does not bind a malicious issuer or
+    application.
+  - No protection against an issuer that gives different holders
+    different pins: the library only accepts pinned parameters
+    (INV-PAR-*); that the pins are common to all holders is a
+    deployment assumption (AS-14).
   - No Sybil resistance, no key recovery, no rotation without a
     reroll window.
   - No constant-time claim until D5 is resolved.

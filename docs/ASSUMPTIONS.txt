@@ -169,14 +169,18 @@ basis: ORRU
 review-by: 2027-06-30
 
 id: AS-9
-name: registration-statistical
-statement: The registration elements U', CV and C1 are uniform and
-  independent of k and of the credential, and the proof is
-  statistically zero-knowledge.
+name: registration-proof-zk
+statement: The registration proof does not leak its witness
+  (k, r1, r') beyond its statement, that is, it is zero-knowledge.
+  For an unbounded verifier this cannot hide k, which the pseudonym
+  determines, so the claim is computational. The standard
+  random-oracle result is cited in [FS] 8.4.2 and has not been
+  verified here.
 kind: conjecture
 classical: conjecture
 quantum: conjecture
-if-broken: G4 fails: a registration could be linked to its issuance.
+if-broken: G5(b) fails: a bounded verifier could learn k or link
+  scopes. G4 does not depend on it (AS-13).
 basis: ORRU SIGMA
 review-by: 2027-03-31
 
@@ -203,6 +207,70 @@ quantum: not-applicable
 if-broken: The arguments for G3 and G4 assume nobody knows log_G(H)
   and are not covered if it fails; a skewed map biases pseudonyms.
 basis: RFC9380
+review-by: 2027-03-31
+
+id: AS-12
+name: request-proof-wi
+statement: The compact request proof for C' = k*X1 + s*G is
+  perfectly witness-indistinguishable for any hash function: for two
+  witnesses of the same statement a bijection of the prover's two
+  nonces maps one proof distribution onto the other, because the
+  first message and the challenge are unchanged. Derived in this
+  project (a toy-group enumeration agrees); not reviewed.
+kind: unconditional
+classical: unreviewed
+quantum: unknown
+if-broken: G3 fails for the request proof: the issuer could learn k.
+basis: SIGMA
+review-by: 2027-03-31
+
+id: AS-13
+name: issuance-registration-independence
+statement: A registration message is a randomized function of k and
+  fresh randomness only, and k is independent of the issuer's whole
+  issuance view (AS-8, AS-12). U' reaches the registration only as
+  r2*r*U' with r and r2 uniform and fresh, so the registration is
+  statistically independent of the view, for an unbounded issuer and
+  an adaptive u, if the holders share the issuer parameters (AS-14).
+  Derived in this project and checked by exact enumeration in a toy
+  group; not reviewed, and not the claim of [ORRU].
+kind: unconditional
+classical: unreviewed
+quantum: unknown
+if-broken: G4 fails: a registration could be recognised from the
+  issuance it came from.
+basis: ORRU
+review-by: 2027-03-31
+
+id: AS-14
+name: pin-commonality
+statement: The honest holders of an anonymity set were configured with
+  the same, authentic pins, and rotations are announced to all of them
+  alike. The library enforces that pins are used (AS-15), not that
+  they are common or authentic: no holder can check this alone,
+  because its view is the same whether or not the others got the same
+  pins.
+kind: assumption
+classical: unreviewed
+quantum: not-applicable
+if-broken: G4 and G5 fail for a holder given a different pin: the
+  issuer recognises its registration by trying each key.
+basis: ORRU
+review-by: 2027-03-31
+
+id: AS-15
+name: pin-enforcement
+statement: Every operation of the library uses only parameters whose
+  canonical bytes hash to a configured pin, binds the fingerprint
+  into every transcript, and carries no parameter field in any
+  message. The fingerprint is a collision-resistant hash (AS-5).
+kind: implementation
+classical: unreviewed
+quantum: unknown
+if-broken: An issuer could substitute, extend or individualise
+  parameters without the holder noticing; AS-14 would then give no
+  protection.
+basis: SIGMA
 review-by: 2027-03-31
 
 3. SUNSET AND REVIEW

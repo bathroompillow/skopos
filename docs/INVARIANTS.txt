@@ -79,10 +79,8 @@ INV-GEN-1  G is the group's fixed generator. H and the pseudonym base
            log_G(H).
 INV-GEN-2  Hash-to-group inputs for different purposes never share a
            tag.
-INV-GEN-3  The parameter fingerprint is a hash over the suite ID and
-           every public parameter, and the client API requires it
-           to match a caller-supplied pin before any issuance or
-           registration.
+INV-GEN-3  The parameter fingerprint and the pin check are defined by
+           INV-PAR-1 and INV-PAR-2.
 
 
 KEY -- SERVER KEYS
@@ -91,8 +89,63 @@ KEY -- SERVER KEYS
 INV-KEY-1  Server secret scalars (x0, x1) are uniform in [1, p-1].
 INV-KEY-2  Loading a key checks X0 == x0*H and X1 == x1*G and that
            every public element passes INV-ENC-2.
-INV-KEY-3  A server instance uses one active key at a time.
-           (Policy hook, not enforced by the library alone.)
+INV-KEY-3  A server instance holds one active key set and at most one
+           retired key set (INV-PAR-7).
+
+
+PAR -- PARAMETERS (ENFORCED BY THE LIBRARY)
+-------------------------------------------
+
+The issuer chooses only X0, X1 and the epoch. Everything else is a
+suite constant that the library derives itself. These invariants keep
+the issuer's choices to one canonical, pinned object, so parameters
+cannot carry per-holder information. They do not make the pins common
+to all holders (INV-POL-2) and do not by themselves give G4 or G5.
+See docs/PARAMETERS.txt.
+
+INV-PAR-1  One canonical parameter encoding per suite version: type
+           tag, suite ID, version, epoch (0 to 9999) and the two
+           compressed public elements X0 and X1, all fixed length
+           (72 bytes for suite 1 version 1), with no optional or
+           extension field and no trailing bytes. G, H, the hash-
+           to-curve tags, the Fiat-Shamir tag format and every
+           other suite constant are derived by the library and are
+           never read from input. The fingerprint is 32 bytes of
+           SHAKE128 over a fixed domain tag and the encoding.
+           Test: round trip; every non-canonical encoding refused.
+INV-PAR-2  Validate the actual parameters, not the suite ID. Before
+           any use, parameters are decoded, X0 and X1 pass INV-ENC-1
+           and INV-ENC-2, the fingerprint is recomputed from the
+           bytes and compared in constant time with the configured
+           pins. An unknown suite or version, a fingerprint that is
+           not pinned, or an empty pin set is refused, with one
+           undifferentiated error (INV-API-2).
+INV-PAR-3  No discovery and no negotiation. No API takes parameters
+           from an issuance or registration message, and none
+           accepts parameters that have not passed INV-PAR-2.
+INV-PAR-4  No silent substitution. A parameter set is immutable. A
+           credential records the fingerprint it was issued under,
+           and registration refuses it unless the supplied
+           parameters have the same fingerprint. The fingerprint is
+           part of every Fiat-Shamir tag (INV-ZK-11), so a proof
+           made under one parameter set fails under another.
+INV-PAR-5  No per-holder or per-registration parameter. The issuing
+           and verifying APIs take no parameter argument; a server
+           is built from one key set; no message carries a
+           parameter, epoch or key-identifier field. The epoch in
+           the tag comes from the pinned parameters.
+INV-PAR-6  Only explicit, versioned upgrades. A new suite or version
+           is a new parameter set with its own fingerprint and takes
+           effect only when the application adds its pin. There is
+           no automatic upgrade, no negotiation and no downgrade
+           below the configured pins. A credential is bound to one
+           suite version and is not converted (THREAT_MODEL D8).
+INV-PAR-7  Bounded sets. A pin set holds at most two fingerprints. A
+           server holds one active and at most one retired key set.
+           The issuer's choice between sets is then at most one bit.
+INV-PAR-8  Fail closed. With no pin, or on any error, nothing is
+           issued, requested or registered, and no partial state
+           remains.
 
 
 RNG -- RANDOMNESS
@@ -176,19 +229,55 @@ INV-MAC-4  A credential for k = 0 is useless: registration with
 ISS -- ISSUANCE
 ---------------
 
-INV-ISS-1  Issuance is one round: request, then response. No
-           server-side session state exists between them.
+INV-ISS-1  Issuance is one round: request, then response. No server-side
+           session state exists between them. (Per-account policy
+           state, INV-POL-1, is not session state.)
 INV-ISS-2  The server verifies the client's proof of knowledge of
            the committed secret before computing any response.
 INV-ISS-3  The client verifies the server's proof and that U' is not
            the identity before unblinding.
 INV-ISS-4  The request proof and response proof are bound to the
            public parameters (INV-ZK-1).
-INV-ISS-5  (Proposed, needs review.) The server issues at most one
-           credential per account. The API requires an atomic
-           put-if-absent keyed by account. A repeated identical
-           request gets the stored response; a different request
-           for the same account is refused.
+INV-ISS-5  (Moved: one credential per account is an application
+           obligation, now INV-POL-1. It is not a property of the
+           issuance protocol.)
+INV-ISS-6  The server samples u uniformly from the CSPRNG, fresh for
+           every issuance, and never takes it from the caller. A
+           reused u lets holders of two credentials combine them into
+           a valid credential on a third secret that nobody was
+           issued (checked on P-256), which is a forgery relative to
+           issuance (G1).
+           Test: two issuances never share U'; the API has no
+           parameter for u.
+
+POL -- APPLICATION OBLIGATIONS (NOT CRYPTOGRAPHIC GUARANTEES)
+-------------------------------------------------------------
+
+The library supports these with API rails and tests. It cannot
+enforce them against a party that chooses not to comply.
+
+INV-POL-1  One credential per account. The issuing API requires an
+           atomic reservation keyed by the authenticated account
+           before it computes a response. The same commitment C'
+           gets the stored response; a different C' for the same
+           account is refused. The key is C', never proof bytes.
+           Boundary: binds an honest issuer. A malicious issuer or
+           application can bypass it (THREAT_MODEL Cases 2 and 5).
+INV-POL-2  Pin commonality (AS-14). The application configures every
+           holder of an anonymity set with the same, authentic pins
+           and announces rotations to all alike.
+           Boundary: the library enforces the use of pins
+           (INV-PAR-2) but cannot make them common or authentic.
+           G4 and G5 hold only if this holds.
+INV-POL-3  Anonymous transport for registration (THREAT_MODEL 6).
+INV-POL-5  Scopes and contexts are the same for every holder who
+           uses them. The server sees them in clear and must not
+           give different scope strings or invite contexts to
+           different holders.
+           Boundary: the library sees only bytes.
+INV-POL-4  Scope canonicalization. The application gives each
+           logical scope exactly one byte string.
+           Boundary: the library sees only bytes.
 
 
 NYM -- PSEUDONYMS
@@ -242,6 +331,14 @@ INV-ANON-1  The registration message has a fixed structure and
 INV-ANON-2  The message contains no timestamp, session value,
             counter, or client-chosen persistent value other than
             the pseudonym.
+INV-ANON-4  Every registration field other than the pseudonym is
+            uniform and independent of everything the issuer saw at
+            issuance. The client never sends U' or any fixed
+            multiple of it, applies a fresh r2 to every
+            registration, and never reuses r1 or r'.
+            Test: no registration field equals an issuance field;
+            the toy-group enumeration (planned, testdata/ref)
+            detects the omission of r, r2 and s.
 INV-ANON-3  No value visible to the server in issuance or
             registration is a deterministic function of k, except
             the pseudonym.
@@ -290,9 +387,10 @@ DOC -- DOCUMENTED LIMITS
 ------------------------
 
 INV-DOC-1  The README and the SPEC state the quantum limit (Q1),
-           the network-anonymity limit, and the issue-once
-           consequence. They are not removed or softened without an
-           amendment.
+           the network-anonymity limit, and that one credential
+           per account is the issuer's policy and not a
+           cryptographic guarantee. They are not removed or
+           softened without an amendment.
 
 
 AST -- ASSUMPTION REGISTRY

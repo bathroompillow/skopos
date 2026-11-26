@@ -115,9 +115,42 @@ ISS (issuance)
   ISS-3    A server response with U' = identity or an invalid proof
            is refused by the client before unblinding.
   ISS-4    A request proof made for other parameters fails.
-  ISS-5    (Once reviewed.) A second different request for the same
-           account is refused; an identical one returns the stored
-           response.
+  ISS-5    (Policy rail, INV-POL-1; not a security proof.) With the
+           store, a different C' for the same account is refused; the
+           same C' returns the stored response, also when the proof is
+           regenerated. A bypassed store is not covered.
+  ISS-6    Two issuances never share U'; the API has no parameter
+           for u; a reused u is demonstrated to allow combining two
+           credentials into a third (why the rule exists).
+
+PAR (parameters; INV-PAR-1 to INV-PAR-8)
+  PAR-1    Round trip; every non-canonical encoding refused: wrong
+           length, trailing byte, wrong type tag, unknown suite or
+           version, epoch above 9999, an uncompressed, invalid or
+           identity X0 or X1. Fuzz target: the decoder never panics
+           and whatever it accepts re-encodes to the same bytes.
+  PAR-2    Flipping any single bit of the 72 bytes changes the
+           fingerprint; a pinned fingerprint is accepted; an
+           unpinned one, an empty pin set and a third pin are
+           refused; the error is uniform.
+  PAR-3    No API takes parameters from a message (API-surface test,
+           as API-1).
+  PAR-4    A credential issued under set A is refused under pinned
+           set B; a proof of each type made under A fails under B,
+           also when only X0, or only the epoch, differs.
+  PAR-5    The issuing and verifying functions have no parameter
+           argument; no message type has a parameter, epoch or key
+           identifier field (structure test).
+  PAR-6    A set with a new version or suite is refused until its pin
+           is added; no downgrade below the configured pins; a
+           credential does not cross suites.
+  PAR-7    A server accepts one active and at most one retired key
+           set; a third is refused.
+  PAR-8    With no pin or on any error nothing is issued, requested
+           or registered, and no partial state remains.
+  Mutation targets: skip the fingerprint comparison, leave the
+  fingerprint out of the tag, accept a third pin, read H or a tag
+  from input. Each must be caught.
 
 NYM / CTX / ANON
   NYM-1/4  Determinism, scope separation, and injective scope
@@ -133,6 +166,11 @@ NYM / CTX / ANON
   ANON-3   A field-by-field review test lists each server-visible
            value and asserts it is fresh per message or the
            pseudonym.
+  ANON-4   No registration field equals an issuance field. Planned in
+           testdata/ref: an exact toy-group enumeration that the
+           registration is independent of the issuance view for an
+           adaptive u, with controls that must fail when r and r2,
+           or s, are omitted.
 
 SEC / API / DEP / DOC
   SEC-1    Printing or formatting any secret type yields a redacted
@@ -191,6 +229,34 @@ Server-view checks (what a malicious server sees):
   P2  Two issuance requests for the same k differ.
   P3  Registration messages for the same credential differ in every
       field but the pseudonym.
+
+Malicious-issuer checks (G4, THREAT_MODEL Case 3):
+  I1  u patterns (constant, counter, keyed by account): the client's
+      registrations carry no trace (ANON-4).
+  I2  Different parameters for different holders: the client refuses
+      parameters that do not match its pin, at issuance and at
+      registration. A demonstration shows an issuer recognising
+      registrations by trying keys when no pin is enforced, which is
+      why CP is an assumption and not a property.
+  I3  Selective refusal or malformed responses: the client rejects
+      U' = identity and an invalid response proof (ISS-3).
+  I4  Re-randomized re-presentation of one credential always gives
+      the same pseudonym (Case 6, G2).
+  I5  A caller-supplied u is rejected by the API (ISS-6).
+  I6  Per-holder parameters: an issuer offering holder j its own X0
+      and X1 (same suite, version, epoch) is refused by a holder with
+      the common pin, at issuance and at registration. With the pin
+      check disabled in a test-only build the key-trial recognition
+      succeeds (5 of 5 in the P-256 demonstration), which shows the
+      check is what stops it.
+  I7  Individualised epoch, version or suite ID, an extra or missing
+      field, trailing bytes, or a substituted H, G or tag: refused.
+  I8  A parameter set substituted between issuance and registration
+      is refused, and the fingerprint in the tag makes a proof made
+      under the other set fail.
+  I9  The issuer's only parameter freedom is the choice between two
+      pinned sets: a third set is refused by holders and by the
+      server.
 Indistinguishability itself is a proof obligation ([ORRU]), not
 something a test can show.
 
@@ -239,7 +305,7 @@ Fuzzing (INV-TST-5). Go's native coverage-guided fuzzing.
     and replace each prover message in turn with another value; every
     case must be rejected.
   - Stateful targets: random interleavings of issuance and
-    registration by several clients, with a failing issue-once store,
+    registration by several clients, with a failing issuance store,
     a ban list, retries and malformed messages; invariants are
     checked after every step.
   - Seeds: the CFRG valid and adversarial vectors, our M1 to M11
