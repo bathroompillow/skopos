@@ -261,6 +261,29 @@ def check_h2c() -> None:
         check("map " + v["Id"][0], pt == (num(v["X"][0]), num(v["Y"][0])))
 
 
+def check_p256_ops() -> None:
+    """The operation vectors must agree with the reference they came from."""
+    root = Path(__file__).resolve().parents[1] / "vectors"
+
+    def pt(s: str) -> p256.Point:
+        return None if s == "identity" else p256.decompress(H(s))
+
+    def enc(q: p256.Point) -> str:
+        return "identity" if q is None else p256.compress(q).hex()
+
+    for v in read_vectors(root / "p256_ops.txt"):
+        f = v["Function"][0]
+        if f == "ScalarMult":
+            got = enc(p256.mul(int(v["K"][0], 16), pt(v["P"][0])))
+        elif f == "Add":
+            got = enc(p256.add(pt(v["P"][0]), pt(v["Q"][0])))
+        elif f == "Neg":
+            got = enc(p256.neg(pt(v["P"][0])))
+        else:
+            raise AssertionError("unknown function " + f)
+        check("p256 ops " + v["Id"][0], got == v["R"][0])
+
+
 def main() -> int:
     check_sponge()
     check_session_and_codec()
@@ -268,6 +291,7 @@ def main() -> int:
     check_sigma()
     check_vector_file()
     check_h2c()
+    check_p256_ops()
     failed = [name for name, ok in results if not ok]
     print(f"{len(results) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0
