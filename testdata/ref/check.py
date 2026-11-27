@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 import fs
+import h2c
 import p256
 
 H = bytes.fromhex
@@ -234,12 +235,39 @@ def check_vector_file() -> None:
             raise AssertionError("unknown function in " + vid)
 
 
+def check_h2c() -> None:
+    """RFC 9380 vectors for P256_XMD:SHA-256_SSWU_RO_, and the SSWU map alone."""
+    root = Path(__file__).resolve().parents[1] / "vectors"
+
+    def num(s: str) -> int:
+        return int(s, 16)
+
+    for v in read_vectors(root / "rfc9380_p256.txt"):
+        vid, dst, msg = v["Id"][0], v["Dst"][0].encode(), H(v["Msg"][0])
+        if v["Function"][0] == "ExpandMessageXMD":
+            got = h2c.expand_message_xmd(msg, dst, int(v["LenInBytes"][0]))
+            check("RFC 9380 " + vid, got == H(v["UniformBytes"][0]))
+        else:
+            u0, u1 = h2c.hash_to_field(msg, dst, 2)
+            q0, q1 = h2c.map_to_curve_sswu(u0), h2c.map_to_curve_sswu(u1)
+            p = h2c.hash_to_curve(msg, dst)
+            ok = (u0 == num(v["U0"][0]) and u1 == num(v["U1"][0])
+                  and q0 == (num(v["Q0x"][0]), num(v["Q0y"][0]))
+                  and q1 == (num(v["Q1x"][0]), num(v["Q1y"][0]))
+                  and p == (num(v["Px"][0]), num(v["Py"][0])))
+            check("RFC 9380 " + vid, ok)
+    for v in read_vectors(root / "h2c_p256_map.txt"):
+        pt = h2c.map_to_curve_sswu(num(v["U"][0]))
+        check("map " + v["Id"][0], pt == (num(v["X"][0]), num(v["Y"][0])))
+
+
 def main() -> int:
     check_sponge()
     check_session_and_codec()
     check_sumcheck()
     check_sigma()
     check_vector_file()
+    check_h2c()
     failed = [name for name, ok in results if not ok]
     print(f"{len(results) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0
