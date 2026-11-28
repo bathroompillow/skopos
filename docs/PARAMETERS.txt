@@ -47,11 +47,11 @@ One encoding, 72 bytes, no optional or extension field:
   X0        33 bytes   compressed point, not the identity
   X1        33 bytes   compressed point, not the identity
 
-Fingerprint: the first 32 bytes of SHAKE128 over a fixed-width
-domain tag followed by the 72 bytes. The domain tag carries the
-protocol identifier of THREAT_MODEL D14. Every field of the
-encoding is under the hash, so changing the suite, the version, the
-epoch, X0 or X1 changes the fingerprint.
+Fingerprint: the first 32 bytes of SHAKE128 over the fixed 16-byte
+ASCII domain tag "SEPKV-PARAMS-V01" followed by the 72 bytes. The
+domain tag carries the protocol identifier of THREAT_MODEL D14
+(SEPKV). Every field of the encoding is under the hash, so changing
+the suite, the version, the epoch, X0 or X1 changes the fingerprint.
 
 
 3. WHAT THE LIBRARY ENFORCES

@@ -49,8 +49,10 @@ purpose. Proofs are Schnorr-style proofs of knowledge of a witness
 for a linear relation, made non-interactive with Fiat-Shamir.
 PK{ w : relation } below means such a proof for witness w.
 
-2.2 Parameters. H = HashToGroup("params/H") so nobody knows
-log_G(H). The suite ID names the group, the hash, and every tag.
+2.2 Parameters. H = HashToGroup("SEPKV-V01-PARAMS-H", empty) so nobody
+knows log_G(H). The suite ID names the group, the hash, and every tag.
+The domain-separation tags are suite constants, never read from input
+(INV-PAR-1); the hash-to-curve suite requires 16 to 255 bytes.
 
 2.3 Server key generation.
     x0, x1 <- uniform nonzero scalars
@@ -93,7 +95,7 @@ caller; neither may be empty.
     r', r1 <- uniform scalars
     CV = V' + r'*H
     C1 = k*U' + r1*G
-    T  = HashToGroup("nym/scope", scope)
+    T  = HashToGroup("SEPKV-V01-NYM-SCOPE", scope)
     nym = k*T
     Z  = r1*X1 - r'*H
     proof = PK{ (k, r1, r') :
@@ -196,18 +198,37 @@ testdata/ref against the draft's vectors.
 
 The tag is US-ASCII built from fixed-width fields:
 
-  PROTOCOL_ID-V01-EEEE-CMPT-with-sigma-proofs_Shake128_P256-F-D
+  SEPKV-V01-EEEE-CMPT-with-sigma-proofs_Shake128_P256-F-D
 
+SEPKV is the fixed protocol identifier (THREAT_MODEL D14), never the
+repository name or the author handle, and one constant in the code.
 EEEE is the epoch (four digits), taken from the pinned parameters. F is
-the parameter fingerprint (3.4), 64 lowercase hex characters. D, the
-last field, is 64 lowercase hex characters: the first 32 bytes of
-SHAKE128 over the context and the encoding of CV, each preceded by its
-length as 4 little-endian bytes.
-Per-message data therefore enters the tag only as a fixed-width digest,
-never raw. PROTOCOL_ID is the fixed identifier of THREAT_MODEL D14,
-never the repository name or the author handle. The verifier builds the
-tag itself and never reads one from the client. The proof is the compact
-flavor (challenge and responses).
+the parameter fingerprint (3.4), 64 lowercase hex characters. D is 64
+lowercase hex characters: the first 32 bytes of SHAKE128 over the
+relation name and the per-message fields of that relation, each
+preceded by its length as 4 little-endian bytes:
+
+  issuance-request    C'
+  issuance-response   U', V', C'
+  registration        context, CV
+
+The relation name is the first field, so each proof type has its own
+tag (INV-ZK-4). Per-message data enters the tag only as a fixed-width
+digest, never raw. For this protocol, version and suite the tag has one
+length (181 bytes). The verifier builds the tag itself and never reads
+one from the client. The proof is the compact flavor (challenge and
+responses).
+
+Absorption order. The sponge is seeded with DeriveSessionID(tag). The
+statement elements then enter it as 33-byte compressed points, followed
+by the first-move commitments A_1, ..., A_m in equation order, inside
+Prove and Verify:
+
+  issuance request    nothing (C' is in D)
+  issuance response   nothing (U', V', C' are in D)
+  registration        T, U', C1, Z, nym
+
+No other value is absorbed.
 HashToGroup is the RFC 9380 suite for P-256 with a distinct
 domain-separation tag per purpose (INV-GEN-2).
 
@@ -233,12 +254,11 @@ canonical 72-byte encoding for suite 1 version 1:
   X0        33 bytes   compressed, not the identity
   X1        33 bytes   compressed, not the identity
 
-The fingerprint is 32 bytes of SHAKE128 over a fixed-width domain tag
-(which carries the protocol identifier of THREAT_MODEL D14) followed
-by this encoding. A holder accepts parameters only if the recomputed
-fingerprint equals a pin it was configured with (INV-PAR-2), and a
-credential records the fingerprint it was issued under (INV-PAR-4).
-See docs/PARAMETERS.txt.
+The fingerprint is 32 bytes of SHAKE128 over the fixed 16-byte ASCII
+domain tag "SEPKV-PARAMS-V01" followed by this encoding. A holder
+accepts parameters only if the recomputed fingerprint equals a pin it
+was configured with (INV-PAR-2), and a credential records the
+fingerprint it was issued under (INV-PAR-4). See docs/PARAMETERS.txt.
 
 6. SECURITY ASSUMPTIONS AND NON-CLAIMS
 --------------------------------------

@@ -75,8 +75,8 @@ GEN -- GENERATORS AND PARAMETERS
 
 INV-GEN-1  G is the group's fixed generator. H and the pseudonym base
            function are derived by hash-to-group with fixed,
-           documented domain-separation tags, so nobody knows
-           log_G(H).
+           documented domain-separation tags, SEPKV-V01-PARAMS-H and
+           SEPKV-V01-NYM-SCOPE, so nobody knows log_G(H).
 INV-GEN-2  Hash-to-group inputs for different purposes never share a
            tag.
 INV-GEN-3  The parameter fingerprint and the pin check are defined by
@@ -111,7 +111,8 @@ INV-PAR-1  One canonical parameter encoding per suite version: type
            to-curve tags, the Fiat-Shamir tag format and every
            other suite constant are derived by the library and are
            never read from input. The fingerprint is 32 bytes of
-           SHAKE128 over a fixed domain tag and the encoding.
+           SHAKE128 over the fixed 16-byte ASCII tag SEPKV-PARAMS-V01
+           and the encoding.
            Test: round trip; every non-canonical encoding refused.
 INV-PAR-2  Validate the actual parameters, not the suite ID. Before
            any use, parameters are decoded, X0 and X1 pass INV-ENC-1
@@ -221,11 +222,14 @@ INV-ZK-9   Replay detection and ban lists are never keyed on proof
 INV-ZK-10  Each prover message is absorbed in the same function call
            that writes it to, or reads it from, the proof string, so
            hashing and serialization cannot drift apart and no message
-           is omitted or reordered (FS draft 8.6).
+           is omitted or reordered (FS draft 8.6). The commitments are
+           absorbed inside Prove and Verify in equation order, so the
+           caller cannot omit or reorder them.
 INV-ZK-11  The tag is US-ASCII built from fixed-width fields. It holds
-           the protocol identifier, version, epoch, flavor and suite
-           ID. Per-message data (context, CV) enters it only as a
-           fixed-width hex digest. The verifier builds the tag itself.
+           the protocol identifier SEPKV, the version, the epoch, the
+           flavor and the suite ID. The relation name and the
+           per-message data enter it only as a fixed-width hex digest.
+           The verifier builds the tag itself.
 INV-ZK-12  The duplex sponge is the draft's XOF construction over
            SHAKE128, and the Go code reproduces the draft's sponge,
            session-identifier, decoding and sumcheck vectors.

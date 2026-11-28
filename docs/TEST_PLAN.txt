@@ -92,11 +92,18 @@ ZK (proof system)
   ZK-3/4   Challenge derivation matches the draft; each proof type
            has its own tag and a proof for one type fails as
            another.
-  ZK-5     Verification recomputes first-move values: a proof with
-           altered commitments but matching responses fails.
-  ZK-6     Two proofs of the same statement use different nonces.
-  ZK-7     Known-answer vectors for each proof, produced by the
-           independent reference (section 5).
+ZK-5/6/8 Tampering and malformed proofs: flip the challenge and each
+         response; all-zero proof; wrong witness; cross-statement,
+         cross-epoch and cross-relation proofs; identity image,
+         identity column or identity commitment; all rejected with
+         one error. Two proofs of one statement differ (ZK-6).
+ZK-7     Known-answer vectors for each proof, produced by the
+         independent reference (section 5).
+ZK-10/11 Tag format and transcript: the literal tag string and its
+         length; field count per relation; relation separation;
+         length-prefix ambiguity; commitments absorbed in equation
+         order; SessionID from DeriveSessionID; challenge is 48
+         squeezed bytes, LE mod n.
 
 MAC (verification)
   MAC-1    U' = identity is rejected.
@@ -300,8 +307,10 @@ INV-TST-4 needs vectors that do not come from our own Go code. Plan:
 
   - First, the proof engine runs the CFRG draft's vectors for
     sigma-proofs_Shake128_P256 (valid and adversarial, appendix A.2).
-    They come from outside this project and are the strongest
-    check on the proof code.
+    They come from outside this project. The draft's tag and instance
+    serialization differ from ours by design, so the test checks the
+    sponge, session ID, P-256, proof layout and sign convention
+    directly rather than through the engine.
   - A small reference in Python (standard library only, strictly
     typed, in testdata/ref), written separately from the Go code.
     Today it reproduces the Fiat-Shamir draft's sponge, session
