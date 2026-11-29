@@ -546,7 +546,13 @@ cloudflare/circl
       pins change (lockout, PARAMETERS R6). The owner's decision.
   D13 When to start a post-quantum suite: the largest proof size the
       owner accepts, and the review bar (SPEC 8.5).
-
+  D14 DECIDED: the wire protocol identifier is SEPKV, one Go constant
+      (transcript.ProtocolID), never the repository name or the author
+      handle. It enters every proof tag, the parameter fingerprint
+      domain tag (SEPKV-PARAMS-V01) and the hash-to-curve tags
+      (SEPKV-V01-PARAMS-H, SEPKV-V01-NYM-SCOPE). Changing it changes
+      every pin and every proof byte. Literature term:
+      "scope-exclusive pseudonym".
 
 11. SOURCES
 -----------
