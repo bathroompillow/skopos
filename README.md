@@ -53,9 +53,10 @@ The module targets Go 1.27.1 (see go.mod).
 
 ## How
 
-Keyed-verification credentials (a MAC checked only by the issuing
-server) over P-256 with one attribute, plus the Naor-Pinkas-Reingold
-PRF as the pseudonym. See docs/SPEC.txt.
+[Keyed-verification credentials][CMZ14] (a MAC checked only by the
+issuing server) over P-256 with one attribute, plus the
+[Naor-Pinkas-Reingold PRF][NPR99] as the pseudonym; the compiler is
+[Orru][ORRU] section 8.3. See docs/SPEC.txt.
 
 Stopping a banned holder from getting a new secret is the issuer's
 policy of one credential per account, which the cryptography does
@@ -87,11 +88,11 @@ not enforce. Registration is a single unauthenticated message.
 
 (claims are goals until tests and review show them):
 
-- ARC (IETF/CFRG drafts): rate-limited tokens with counters. This
+- [ARC][ARC] (IETF/CFRG drafts): rate-limited tokens with counters. This
   library is single-purpose: one pseudonym per secret per scope, an
   issuer policy of one credential per account, and one
   unauthenticated message.
-- BBS with per-verifier pseudonyms (CFRG drafts): publicly
+- [BBS with per-verifier pseudonyms][BBSNYM] (CFRG drafts): publicly
   verifiable but needs pairings. This library is verified only by
   the issuing server, needs no pairings, and uses P-256. If
   independent verifiers are needed, BBS is the better fit.
@@ -112,26 +113,79 @@ not enforce. Registration is a single unauthenticated message.
 
 ## Documents (read in this order)
 
-- docs/THREAT_MODEL.txt  who attacks what, what is and is not promised
-- docs/INVARIANTS.txt    testable invariants with IDs
-- docs/SPEC.txt          the construction, API (4) and vectors (5)
-- docs/ASSUMPTIONS.txt   what the security rests on, with review dates
-- docs/TEST_PLAN.txt     the tests, written before the code
-- docs/PARAMETERS.txt    canonical parameters and how they are pinned
-- docs/REFERENCES.txt    sources, and exactly what was read
-- testdata/ref/          independent Python reference and vector checks
-- testdata/vectors/      vector files shared by Python and Go
-- testdata/fuzz/         fuzz corpus and regression seeds
+- [docs/THREAT_MODEL.txt](docs/THREAT_MODEL.txt)
+  who attacks what, what is and is not promised
+- [docs/INVARIANTS.txt](docs/INVARIANTS.txt)
+  testable invariants with IDs
+- [docs/SPEC.txt](docs/SPEC.txt)
+  the construction, API (4) and vectors (5)
+- [docs/ASSUMPTIONS.txt](docs/ASSUMPTIONS.txt)
+  what the security rests on, with review dates
+- [docs/TEST_PLAN.txt](docs/TEST_PLAN.txt)
+  the tests, written before the code
+- [docs/PARAMETERS.txt](docs/PARAMETERS.txt)
+  canonical parameters and how they are pinned
+- [docs/REFERENCES.txt](docs/REFERENCES.txt)
+  sources, and exactly what was read
+- [testdata/ref/](testdata/ref/)
+  independent Python reference and vector checks
+- [testdata/vectors/](testdata/vectors/)
+  vector files shared by Python and Go
+- [testdata/fuzz/](testdata/fuzz/)
+  fuzz corpus and regression seeds
+
+## References
+
+The construction is the [cNYM][ORRU] compiler over
+[Chase-Meiklejohn-Zaverucha][CMZ14] keyed-verification credentials,
+with the [Naor-Pinkas-Reingold][NPR99] PRF as the pseudonym. The
+proof layer is the [CFRG sigma-protocols][SIGMA] and
+[Fiat-Shamir][FS] drafts and [RFC 9380][RFC9380]. The group arithmetic
+is [filippo.io/nistec][NISTEC] and [filippo.io/bigmod][BIGMOD].
+
+- [Revisiting Keyed-Verification Anonymous Credentials][ORRU] — Orru,
+  ePrint 2024/1552, CCS 2025. Section 8.3 is cNYM[KVAC, PRF];
+  Theorem 8.9 is the unlinkability and unforgeability bounds.
+- [Algebraic MACs and Keyed-Verification Anonymous Credentials][CMZ14]
+  — Chase, Meiklejohn, Zaverucha, CCS 2014. μCMZ.
+- [Distributed Pseudo-random Functions and KDCs][NPR99] — Naor,
+  Pinkas, Reingold, EUROCRYPT 1999. The PRF nym = k*H(scp).
+- [Oblivious issuance of proofs][OIP] — Orru, Tessaro, Zaverucha,
+  Zhu, CRYPTO 2024. Concurrently secure blind signatures; not
+  adopted (SPEC 2.9).
+- [draft-irtf-cfrg-sigma-protocols][SIGMA] — the sigma-protocols
+  draft, suite sigma-proofs_Shake128_P256.
+- [draft-irtf-cfrg-fiat-shamir][FS] — the Fiat-Shamir draft, duplex
+  sponge and DecodeUint.
+- [RFC 9380][RFC9380] — Hashing to Elliptic Curves.
+- [draft-ietf-privacypass-arc-crypto][ARC] — anonymous rate-limited
+  credentials; compared with above.
+- [draft-irtf-cfrg-bbs-per-verifier-linkability][BBSNYM] — BBS
+  per-verifier pseudonyms; compared with above.
+
+[ORRU]: https://eprint.iacr.org/2024/1552
+[CMZ14]: https://eprint.iacr.org/2013/516
+[NPR99]: https://doi.org/10.1007/3-540-48910-X_23
+[OIP]: https://eprint.iacr.org/2023/1635
+[SIGMA]: https://datatracker.ietf.org/doc/draft-irtf-cfrg-sigma-protocols/
+[FS]: https://datatracker.ietf.org/doc/draft-irtf-cfrg-fiat-shamir/
+[RFC9380]: https://www.rfc-editor.org/rfc/rfc9380
+[ARC]: https://datatracker.ietf.org/doc/draft-ietf-privacypass-arc-crypto/
+[BBSNYM]: https://datatracker.ietf.org/doc/draft-irtf-cfrg-bbs-per-verifier-linkability/
+[NISTEC]: https://pkg.go.dev/filippo.io/nistec
+[BIGMOD]: https://pkg.go.dev/filippo.io/bigmod
+[GOSHA3]: https://pkg.go.dev/crypto/sha3
 
 ## Toolchain
 
-- Group: P-256 through filippo.io/nistec (points) and
-  filippo.io/bigmod (scalars); both read at source level (AS-7).
-- Proofs: the CFRG sigma-protocols draft, suite
+- Group: P-256 through [filippo.io/nistec][NISTEC] (points) and
+  [filippo.io/bigmod][BIGMOD] (scalars); both read at source level
+  (AS-7).
+- Proofs: the [CFRG sigma-protocols][SIGMA] draft, suite
   sigma-proofs_Shake128_P256, in internal/proof.
-- Hashing: the standard library's crypto/sha3 (SHAKE128) for the
-  Fiat-Shamir duplex sponge; RFC 9380 P256_XMD:SHA-256_SSWU_RO_ in
-  internal/h2c.
+- Hashing: the standard library's [crypto/sha3][GOSHA3] (SHAKE128)
+  for the Fiat-Shamir duplex sponge; [RFC 9380][RFC9380]
+  P256_XMD:SHA-256_SSWU_RO_ in internal/h2c.
 
 ## Checks (run from the repository root)
 
