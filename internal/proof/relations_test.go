@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/h2c"
 	"github.com/bathroompillow/anoncreds/internal/params"
+	"github.com/bathroompillow/anoncreds/internal/suite"
 	"github.com/bathroompillow/anoncreds/internal/transcript"
 )
 
@@ -47,20 +47,16 @@ func readSigmaVectors(t *testing.T, path string) []map[string]string {
 	return out
 }
 
-// vecH derives the suite's second generator H from the documented tag,
-// matching testdata/ref/relations.py. Not the proof_test stand-in:
-// the vectors are meant to survive §9.3 (internal/suite) unregenerated.
+// vecH returns the suite's second generator H. The vectors were
+// generated with the same derivation, so suite.H is the single source
+// of truth for what H is; a divergence fails every accept vector.
 func vecH(t *testing.T) group.Point {
 	t.Helper()
-	pt, err := h2c.HashToCurveP256(nil, []byte("SEPKV-V01-PARAMS-H"))
+	h, err := suite.H()
 	if err != nil {
-		t.Fatalf("hash_to_curve H: %v", err)
+	t.Fatalf("suite.H: %v", err)
 	}
-	p, err := group.PointFromH2C(pt)
-	if err != nil {
-		t.Fatalf("PointFromH2C H: %v", err)
-	}
-	return p
+	return h
 }
 
 func parseCompressed(t *testing.T, hexStr string) group.Point {
