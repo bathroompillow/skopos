@@ -67,6 +67,10 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 TARGETS
 fi
 
+say "docs width"
+if awk 'length > 72 { print FILENAME":"FNR": "length; bad=1 } END { exit bad }' \
+    docs/*.txt README.md; then :; else exit 1; fi
+
 say "cbom"
 python3 scripts/gen_cbom.py --check
 python3 scripts/validate_cbom.py
