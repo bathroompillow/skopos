@@ -1,36 +1,67 @@
 # skopos
 
-Anonymous, scope-exclusive pseudonyms for joining a group, issued
-against an account without the server learning which account.
+Give each member a pseudonym for a group that the server can verify
+was issued to some account, without learning which account, and
+exactly one pseudonym per member per group, so a ban sticks.
 
-Status: implementation in progress. Internal packages exist for
-group, hash-to-curve, parameters, sponge, transcript, proofs, suite,
-wire, issuance and registration; the public skopos package
-implements SPEC 4; the assumption registry is embedded (INV-AST-1).
-No release yet. Open items are in docs/INVARIANTS.txt and
-docs/THREAT_MODEL.txt section 10.
+skopos is a Go library for anonymous, scope-exclusive pseudonyms. A
+client holds one secret per account and, for each scope (for example
+a channel), derives a pseudonym that the server can check came from
+a secret the server issued a credential for, that is the same every
+time for that secret and scope (a holder cannot change it by
+re-presenting the same credential), and that the server cannot link
+to the account, to the issuance, or to the client's pseudonyms in
+other scopes, if all holders use the same server parameters.
 
+Status: v0.1.0, first release. No independent cryptographic review
+yet. docs/ASSUMPTIONS.txt records what the security rests on, with
+entries marked unreviewed; the review-by dates there are the
+enforcement. If every review-by date is in the past, treat the
+library as unmaintained.
 
-What it is for:
+## Quick start
 
-A client normally holds one secret per account. For each scope (for
-example a channel) it derives a pseudonym that the server can check
-came from a secret the server issued a credential for, that is the
-same every time for that secret and scope (so a holder cannot change
-it by re-presenting the same credential), and that the server cannot
-link to the account, to the issuance, or to the client's pseudonyms
-in other scopes, if all holders use the same server parameters.
-Stopping a banned holder from getting a new secret is the issuer's
-policy of one credential per account, which the cryptography does not
-enforce. Registration is a single unauthenticated message.
+    ks, _ := skopos.GenerateKeySet()
+    p0, _ := ks.Params(0)
+    encoded := p0.Encode()   // 72 bytes; deliver to holders
 
-How:
+    pins, _ := skopos.NewPins(p0.Fingerprint())
+    p, _ := skopos.LoadParams(encoded[:], pins)
+    req, state, _ := skopos.IssueRequest(p)
+
+    issuer, _ := skopos.NewIssuer(ks, 0, myStore{})
+    resp, _ := issuer.Issue(account, req)
+
+    cred, _ := skopos.Unblind(p, state, resp)
+    msg, _ := skopos.Register(p, cred, scope, ctx)
+
+    verifier, _ := skopos.NewVerifier(ks, 0)
+    nym, epoch, _ := verifier.Verify(scope, ctx, msg)
+
+The full API is in docs/SPEC.txt section 4. scope and context are
+application-level byte strings, not wire fields; the application
+transports them separately (SPEC 3.3). The library owns no
+persistent state: myStore is an implementation of IssuanceStore,
+and the application atomically claims the returned pseudonym in its
+scope-specific store (INV-POL-1, INV-POL-2).
+
+## Install
+
+    go get github.com/bathroompillow/skopos
+
+The module targets Go 1.27.1 (see go.mod).
+
+## How
 
 Keyed-verification credentials (a MAC checked only by the issuing
-server) over P-256 with one attribute, plus the
-Naor-Pinkas-Reingold PRF as the pseudonym. See docs/SPEC.txt.
+server) over P-256 with one attribute, plus the Naor-Pinkas-Reingold
+PRF as the pseudonym. See docs/SPEC.txt.
 
-What it does not provide:
+Stopping a banned holder from getting a new secret is the issuer's
+policy of one credential per account, which the cryptography does
+not enforce. Registration is a single unauthenticated message.
+
+## What it does not provide
 
 - Network-layer anonymity. Send registration over a fresh anonymous
   connection.
@@ -46,75 +77,80 @@ What it does not provide:
   deployment.
 - Post-quantum security. A future quantum attacker could link a
   client's pseudonyms across scopes within one epoch from recorded
-  messages. Fresh secrets every epoch bound that window; they do not
-  remove it.
+  messages. Fresh secrets every epoch bound that window; they do
+  not remove it.
 - Bans that outlive an epoch. A pseudonym ban ends with its epoch.
 - Publicly verifiable credentials, multiple attributes, selective
   disclosure, revocation, or expiry.
 
-Compared with what exists (claims are goals until tests and review
-show them):
+## Compared with what exists
+
+(claims are goals until tests and review show them):
 
 - ARC (IETF/CFRG drafts): rate-limited tokens with counters. This
   library is single-purpose: one pseudonym per secret per scope, an
   issuer policy of one credential per account, and one
   unauthenticated message.
-- BBS with per-verifier pseudonyms (CFRG drafts): publicly verifiable
-  but needs pairings. This library is verified only by the issuing
-  server, needs no pairings, and uses P-256. If independent verifiers
-  are needed, BBS is the better fit.
+- BBS with per-verifier pseudonyms (CFRG drafts): publicly
+  verifiable but needs pairings. This library is verified only by
+  the issuing server, needs no pairings, and uses P-256. If
+  independent verifiers are needed, BBS is the better fit.
 - Lattice rate-limited tokens (research): post-quantum, but about a
   megabyte per proof and on candidate assumptions. No standard.
 
-What this library aims to add: a small fixed surface; account-to-
-pseudonym unlinkability that, by an argument derived in this project
-and not yet reviewed, needs no computational assumption for the data
-the protocol creates, provided holders share the issuer's parameters;
-conformance to the CFRG proof layer with its published vectors, plus
-adversarial, differential and fuzz testing; and a machine-readable
-assumption registry with review dates and a cryptography bill of
-materials, so a future reviewer can tell what has stopped holding
-even if nobody maintains it.
+## What this library adds
 
-If every review-by date in docs/ASSUMPTIONS.txt is in the past, treat
-the library as unmaintained.
+- A small fixed surface; account-to-pseudonym unlinkability that,
+  by an argument derived in this project and not yet reviewed, needs
+  no computational assumption for the data the protocol creates,
+  provided holders share the issuer's parameters.
+- Conformance to the CFRG proof layer with its published vectors,
+  plus adversarial, differential and fuzz testing.
+- A machine-readable assumption registry with review dates and a
+  cryptography bill of materials, so a future reviewer can tell what
+  has stopped holding even if nobody maintains it.
 
-Documents (read in this order):
+## Documents (read in this order)
 
 - docs/THREAT_MODEL.txt  who attacks what, what is and is not promised
 - docs/INVARIANTS.txt    testable invariants with IDs
-- docs/SPEC.txt          the construction (draft)
+- docs/SPEC.txt          the construction, API (4) and vectors (5)
 - docs/ASSUMPTIONS.txt   what the security rests on, with review dates
 - docs/TEST_PLAN.txt     the tests, written before the code
 - docs/PARAMETERS.txt    canonical parameters and how they are pinned
 - docs/REFERENCES.txt    sources, and exactly what was read
 - testdata/ref/          independent Python reference and vector checks
-- testdata/vectors/      published-vector files shared by Python and Go
+- testdata/vectors/      vector files shared by Python and Go
 - testdata/fuzz/         fuzz corpus and regression seeds
-- scripts/               CI and CBOM generators
 
-Toolchain:
+## Toolchain
 
-- Group: P-256 through filippo.io/nistec (points) and filippo.io/bigmod
-  (scalars); the constant-time source review is still open (AS-7).
+- Group: P-256 through filippo.io/nistec (points) and
+  filippo.io/bigmod (scalars); both read at source level (AS-7).
 - Proofs: the CFRG sigma-protocols draft, suite
   sigma-proofs_Shake128_P256, in internal/proof.
 - Hashing: the standard library's crypto/sha3 (SHAKE128) for the
   Fiat-Shamir duplex sponge; RFC 9380 P256_XMD:SHA-256_SSWU_RO_ in
   internal/h2c.
 
-
-Checks (run from the repository root):
+## Checks (run from the repository root)
 
 - sh scripts/ci.sh                the CI matrix: vet, gofmt, go test,
                                   -tags purego, -race, the Python
-                                  reference, registry freshness,
-                                  short fuzz
+                                  reference, registry freshness, CBOM
+                                  validation, docs width, short fuzz
 - SKIP_RACE=1 SKIP_FUZZ=1 sh scripts/ci.sh
                                   on a sandbox without TSan or -fuzz
-- python3 testdata/ref/check.py   independent reference and vector
-                                  checks
+- python3 testdata/ref/check.py   independent reference and vectors
 - python3 scripts/check_registry.py
                                   registry freshness (INV-AST-3)
 
-License: Apache-2.0.
+## Releases
+
+Releases are signed locally and verified against the signed tag and
+the tarball hash in its message. The release-signing identity is
+github.com/bathroompillow/identity.
+
+## License
+
+Apache-2.0.
