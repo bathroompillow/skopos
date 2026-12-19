@@ -20,8 +20,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/transcript"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/transcript"
 )
 
 // ErrVerify is the single error returned for any proof that does not

@@ -56,17 +56,17 @@ def main() -> int:
         if cp.get("assetType") not in ASSET_TYPES:
             return fail(f"component {i}: assetType {cp.get('assetType')!r}")
         props = {p["name"]: p["value"] for p in c.get("properties", [])}
-        if "anoncreds:quantum" not in props:
-            return fail(f"component {i}: missing anoncreds:quantum")
+        if "skopos:quantum" not in props:
+            return fail(f"component {i}: missing skopos:quantum")
         rid = c["bom-ref"]
         if rid not in by_id:
             return fail(f"component {i}: bom-ref {rid!r} not in registry")
         if rid in seen:
             return fail(f"component {i}: duplicate bom-ref {rid}")
         seen.add(rid)
-        if props["anoncreds:quantum"] != by_id[rid]["quantum"]:
+        if props["skopos:quantum"] != by_id[rid]["quantum"]:
             return fail(f"{rid}: quantum status mismatch")
-        if props.get("anoncreds:classical") != by_id[rid]["classical"]:
+        if props.get("skopos:classical") != by_id[rid]["classical"]:
             return fail(f"{rid}: classical status mismatch")
         if by_id[rid]["quantum"] == "broken":
             ap = cp.get("algorithmProperties", {})

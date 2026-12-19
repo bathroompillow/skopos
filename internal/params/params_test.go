@@ -10,7 +10,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
+	"github.com/bathroompillow/skopos/internal/group"
 )
 
 const (

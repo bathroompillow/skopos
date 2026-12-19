@@ -52,11 +52,11 @@ def component(rec: dict[str, str]) -> dict:
             "algorithmProperties": alg,
         },
         "properties": [
-            {"name": "anoncreds:registry-id", "value": rec["id"]},
-            {"name": "anoncreds:kind", "value": rec["kind"]},
-            {"name": "anoncreds:classical", "value": rec["classical"]},
-            {"name": "anoncreds:quantum", "value": rec["quantum"]},
-            {"name": "anoncreds:review-by", "value": rec["review-by"]},
+            {"name": "skopos:registry-id", "value": rec["id"]},
+            {"name": "skopos:kind", "value": rec["kind"]},
+            {"name": "skopos:classical", "value": rec["classical"]},
+            {"name": "skopos:quantum", "value": rec["quantum"]},
+            {"name": "skopos:review-by", "value": rec["review-by"]},
         ],
     }
 
@@ -71,10 +71,10 @@ def generate() -> dict:
             "tools": {
                 "components": [{
                     "type": "application",
-                    "name": "anoncreds/scripts/gen_cbom.py",
+                    "name": "skopos/scripts/gen_cbom.py",
                 }],
             },
-            "component": {"type": "application", "name": "anoncreds"},
+            "component": {"type": "application", "name": "skopos"},
         },
         "components": [component(r) for r in records],
     }

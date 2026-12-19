@@ -1,6 +1,6 @@
 // File: assumptions.go
 
-package anoncreds
+package skopos
 
 import (
 	_ "embed"
@@ -15,7 +15,7 @@ var assumptionsText []byte
 
 // ErrRegistry is returned by ParseAssumptions for a text that does
 // not match the grammar of docs/ASSUMPTIONS.txt section 1.
-var ErrRegistry = errors.New("anoncreds: registry parse error")
+var ErrRegistry = errors.New("skopos: registry parse error")
 
 // Record is one assumption registry entry. Its fields match the keys
 // of docs/ASSUMPTIONS.txt section 1.

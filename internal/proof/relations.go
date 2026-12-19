@@ -8,9 +8,9 @@
 package proof
 
 import (
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/transcript"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/transcript"
 )
 
 // IssuanceRequestRelation is the relation

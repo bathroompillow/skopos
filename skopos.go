@@ -1,6 +1,6 @@
-// File: anoncreds.go
+// File: skopos.go
 
-// Package anoncreds is the public API of the scope-exclusive
+// Package skopos is the public API of the scope-exclusive
 // pseudonym library (SPEC 4).
 //
 // No exported function accepts or returns a raw element or scalar
@@ -8,23 +8,23 @@
 // level mutable state exists (INV-API-3). No exported function takes
 // a randomness argument (INV-RNG-3); the exported functions use
 // crypto/rand.Reader internally.
-package anoncreds
+package skopos
 
 import (
 	"crypto/rand"
 	"errors"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/issuance"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/proof"
-	"github.com/bathroompillow/anoncreds/internal/registration"
-	"github.com/bathroompillow/anoncreds/internal/suite"
-	"github.com/bathroompillow/anoncreds/internal/wire"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/issuance"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/proof"
+	"github.com/bathroompillow/skopos/internal/registration"
+	"github.com/bathroompillow/skopos/internal/suite"
+	"github.com/bathroompillow/skopos/internal/wire"
 )
 
 // ErrVerify is returned by every refusal in the API (INV-API-2).
-var ErrVerify = errors.New("anoncreds: refused")
+var ErrVerify = errors.New("skopos: refused")
 
 // Fingerprint is a parameter fingerprint (SPEC 3.4).
 type Fingerprint [32]byte

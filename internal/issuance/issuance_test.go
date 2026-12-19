@@ -6,10 +6,10 @@ import (
 	"io"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/suite"
-	"github.com/bathroompillow/anoncreds/internal/wire"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/suite"
+	"github.com/bathroompillow/skopos/internal/wire"
 )
 
 func mustKeySet(t *testing.T) *suite.KeySet {

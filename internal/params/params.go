@@ -21,7 +21,7 @@ import (
 	"encoding/binary"
 	"errors"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
+	"github.com/bathroompillow/skopos/internal/group"
 )
 
 const (

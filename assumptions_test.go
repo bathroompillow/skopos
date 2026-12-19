@@ -1,6 +1,6 @@
 // File: assumptions_test.go
 
-package anoncreds_test
+package skopos_test
 
 import (
 	"errors"
@@ -8,18 +8,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bathroompillow/anoncreds"
+	"github.com/bathroompillow/skopos"
 )
 
 func TestParseEmbeddedRegistry(t *testing.T) {
-	recs, err := anoncreds.Assumptions()
+	recs, err := skopos.Assumptions()
 	if err != nil {
 		t.Fatalf("Assumptions: %v", err)
 	}
 	if len(recs) != 16 {
 		t.Fatalf("got %d records, want 16", len(recs))
 	}
-	byID := map[string]anoncreds.Record{}
+	byID := map[string]skopos.Record{}
 	for _, r := range recs {
 		byID[r.ID] = r
 	}
@@ -60,11 +60,11 @@ func TestAssumptionsMatchesFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	a, err := anoncreds.ParseAssumptions(text)
+	a, err := skopos.ParseAssumptions(text)
 	if err != nil {
 		t.Fatalf("ParseAssumptions: %v", err)
 	}
-	b, err := anoncreds.Assumptions()
+	b, err := skopos.Assumptions()
 	if err != nil {
 		t.Fatalf("Assumptions: %v", err)
 	}
@@ -100,8 +100,8 @@ func TestParseAssumptions_Rejects(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := anoncreds.ParseAssumptions([]byte(c.text))
-			if !errors.Is(err, anoncreds.ErrRegistry) {
+			_, err := skopos.ParseAssumptions([]byte(c.text))
+			if !errors.Is(err, skopos.ErrRegistry) {
 				t.Fatalf("err = %v, want ErrRegistry", err)
 			}
 		})
@@ -110,7 +110,7 @@ func TestParseAssumptions_Rejects(t *testing.T) {
 
 func TestParseAssumptions_Continuation(t *testing.T) {
 	text := "id: AS-1\nname: n\nstatement: first part\n  second part\n  third\nkind: assumption\nclassical: holds\nquantum: holds\nif-broken: x\nbasis: x\nreview-by: 2027-01-01\n"
-	recs, err := anoncreds.ParseAssumptions([]byte(text))
+	recs, err := skopos.ParseAssumptions([]byte(text))
 	if err != nil {
 		t.Fatalf("ParseAssumptions: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestParseAssumptions_Continuation(t *testing.T) {
 	}
 }
 
-func containsID(rs []anoncreds.Record, id string) bool {
+func containsID(rs []skopos.Record, id string) bool {
 	for _, r := range rs {
 		if r.ID == id {
 			return true
@@ -137,7 +137,7 @@ func TestHealth_Statuses(t *testing.T) {
 	// whose classical or quantum status is neither "holds" nor
 	// "unconditional".
 	now := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
-	hs := anoncreds.Health(now)
+	hs := skopos.Health(now)
 	wantIn := []string{"AS-1", "AS-2", "AS-3", "AS-7", "AS-9", "AS-10",
 		"AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "AS-16"}
 	for _, id := range wantIn {
@@ -155,7 +155,7 @@ func TestHealth_Statuses(t *testing.T) {
 
 func TestHealth_AfterReviewDate(t *testing.T) {
 	now := time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC)
-	hs := anoncreds.Health(now)
+	hs := skopos.Health(now)
 	if !containsID(hs, "AS-4") {
 		t.Fatal("AS-4 not flagged the day after its review-by")
 	}
@@ -167,8 +167,8 @@ func TestHealth_AfterReviewDate(t *testing.T) {
 func TestHealth_Boundary(t *testing.T) {
 	// AS-4 review-by is 2027-03-31: the last day it is still
 	// considered reviewed. Not flagged that day, flagged the next.
-	onDay := anoncreds.Health(time.Date(2027, 3, 31, 0, 0, 0, 0, time.UTC))
-	nextDay := anoncreds.Health(time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC))
+	onDay := skopos.Health(time.Date(2027, 3, 31, 0, 0, 0, 0, time.UTC))
+	nextDay := skopos.Health(time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC))
 	if containsID(onDay, "AS-4") {
 		t.Error("AS-4 flagged on its review-by day")
 	}
@@ -179,8 +179,8 @@ func TestHealth_Boundary(t *testing.T) {
 
 func TestHealth_Deterministic(t *testing.T) {
 	now := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	a := anoncreds.Health(now)
-	b := anoncreds.Health(now)
+	a := skopos.Health(now)
+	b := skopos.Health(now)
 	if len(a) != len(b) {
 		t.Fatalf("len %d vs %d", len(a), len(b))
 	}
@@ -192,9 +192,9 @@ func TestHealth_Deterministic(t *testing.T) {
 }
 
 func TestHealth_NeverPanics(t *testing.T) {
-	anoncreds.Health(time.Time{})
-	anoncreds.Health(time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC))
-	anoncreds.Health(time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC))
+	skopos.Health(time.Time{})
+	skopos.Health(time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC))
+	skopos.Health(time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC))
 }
 
 func FuzzParseAssumptions(f *testing.F) {
@@ -204,7 +204,7 @@ func FuzzParseAssumptions(f *testing.F) {
 	f.Add([]byte(""))
 	f.Add([]byte("id: AS-1\nname: n\nstatement: s\nkind: assumption\nclassical: holds\nquantum: holds\nif-broken: x\nbasis: x\nreview-by: 2027-01-01\n"))
 	f.Fuzz(func(t *testing.T, b []byte) {
-		recs, err := anoncreds.ParseAssumptions(b)
+		recs, err := skopos.ParseAssumptions(b)
 		if err != nil {
 			return
 		}

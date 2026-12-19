@@ -5,9 +5,9 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/issuance"
-	"github.com/bathroompillow/anoncreds/internal/suite"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/issuance"
+	"github.com/bathroompillow/skopos/internal/suite"
 )
 
 // M1: forged credential. Random (U, V) never issued by the server.

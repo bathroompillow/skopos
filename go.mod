@@ -1,4 +1,4 @@
-module github.com/bathroompillow/anoncreds
+module github.com/bathroompillow/skopos
 
 go 1.27.1
 

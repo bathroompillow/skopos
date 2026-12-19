@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
+	"github.com/bathroompillow/skopos/internal/group"
 )
 
 func TestINV_GEN_1_HDerivation(t *testing.T) {

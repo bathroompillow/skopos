@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/h2c"
+	"github.com/bathroompillow/skopos/internal/h2c"
 )
 
 const (

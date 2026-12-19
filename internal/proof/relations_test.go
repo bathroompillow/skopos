@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/h2c"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/transcript"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/h2c"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/transcript"
 )
 
 // readSigmaVectors parses the "key = value" block format shared by

@@ -1,11 +1,11 @@
 // File: cbom_test.go
-package anoncreds_test
+package skopos_test
 
 import (
 	"encoding/json"
 	"os"
 
-	"github.com/bathroompillow/anoncreds"
+	"github.com/bathroompillow/skopos"
 	"testing"
 )
 
@@ -48,11 +48,11 @@ func TestCBOM(t *testing.T) {
 		t.Fatalf("version %d", bom.Version)
 	}
 
-	recs, err := anoncreds.Assumptions()
+	recs, err := skopos.Assumptions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	byID := map[string]anoncreds.Record{}
+	byID := map[string]skopos.Record{}
 	for _, r := range recs {
 		byID[r.ID] = r
 	}
@@ -79,15 +79,15 @@ func TestCBOM(t *testing.T) {
 		for _, p := range c.Properties {
 			props[p.Name] = p.Value
 		}
-		if props["anoncreds:quantum"] != r.Quantum {
+		if props["skopos:quantum"] != r.Quantum {
 			t.Errorf("%s: quantum %q != %q",
-				c.BOMRef, props["anoncreds:quantum"], r.Quantum)
+				c.BOMRef, props["skopos:quantum"], r.Quantum)
 		}
-		if props["anoncreds:classical"] != r.Classical {
+		if props["skopos:classical"] != r.Classical {
 			t.Errorf("%s: classical %q != %q",
-				c.BOMRef, props["anoncreds:classical"], r.Classical)
+				c.BOMRef, props["skopos:classical"], r.Classical)
 		}
-		if props["anoncreds:registry-id"] != r.ID {
+		if props["skopos:registry-id"] != r.ID {
 			t.Errorf("%s: registry-id", c.BOMRef)
 		}
 		if r.Quantum == "broken" {

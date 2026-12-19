@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/wire"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/wire"
 )
 
 // M8: parallel issuances. The server keeps no session state between

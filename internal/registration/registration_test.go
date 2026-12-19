@@ -7,11 +7,11 @@ import (
 	"io"
 	"testing"
 
-	//	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/issuance"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/suite"
-	"github.com/bathroompillow/anoncreds/internal/wire"
+	//	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/issuance"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/suite"
+	"github.com/bathroompillow/skopos/internal/wire"
 )
 
 func issueCredential(t *testing.T, k *suite.KeySet, p *params.Params) *issuance.Credential {

@@ -29,7 +29,7 @@ import (
 	"filippo.io/bigmod"
 	"filippo.io/nistec"
 
-	"github.com/bathroompillow/anoncreds/internal/h2c"
+	"github.com/bathroompillow/skopos/internal/h2c"
 )
 
 const (

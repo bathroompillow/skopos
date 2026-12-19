@@ -26,12 +26,12 @@ import (
 	"errors"
 	"io"
 
-	"github.com/bathroompillow/anoncreds/internal/group"
-	"github.com/bathroompillow/anoncreds/internal/issuance"
-	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/proof"
-	"github.com/bathroompillow/anoncreds/internal/suite"
-	"github.com/bathroompillow/anoncreds/internal/wire"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/issuance"
+	"github.com/bathroompillow/skopos/internal/params"
+	"github.com/bathroompillow/skopos/internal/proof"
+	"github.com/bathroompillow/skopos/internal/suite"
+	"github.com/bathroompillow/skopos/internal/wire"
 )
 
 // ErrRegistration is returned by every function in this package for

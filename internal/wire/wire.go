@@ -16,7 +16,7 @@ package wire
 import (
 	"errors"
 
-	"github.com/bathroompillow/anoncreds/internal/params"
+	"github.com/bathroompillow/skopos/internal/params"
 )
 
 // SuiteID and Version are the wire-format suite and version, matching

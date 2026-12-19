@@ -7,13 +7,13 @@
       "components": [
         {
           "type": "application",
-          "name": "anoncreds/scripts/gen_cbom.py"
+          "name": "skopos/scripts/gen_cbom.py"
         }
       ]
     },
     "component": {
       "type": "application",
-      "name": "anoncreds"
+      "name": "skopos"
     }
   },
   "components": [
@@ -32,23 +32,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-1"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "assumption"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "broken"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-06-30"
         }
       ]
@@ -67,23 +67,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-2"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "idealised-model"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "broken"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -101,23 +101,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-3"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "idealised-model"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unknown"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -135,23 +135,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-4"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "idealised-model"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "holds"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -169,23 +169,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-5"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "assumption"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "holds"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-06-30"
         }
       ]
@@ -203,23 +203,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-6"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "assumption"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "holds"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-06-30"
         }
       ]
@@ -237,23 +237,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-7"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "implementation"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "not-applicable"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-01-31"
         }
       ]
@@ -271,23 +271,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-8"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-06-30"
         }
       ]
@@ -305,23 +305,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-9"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "conjecture"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "conjecture"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "conjecture"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -340,23 +340,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-10"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "assumption"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "holds"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "broken"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-06-30"
         }
       ]
@@ -374,23 +374,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-11"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "implementation"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "not-applicable"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -408,23 +408,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-12"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unknown"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -442,23 +442,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-13"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unknown"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -476,23 +476,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-14"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "assumption"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "not-applicable"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -510,23 +510,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-15"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "implementation"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unknown"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]
@@ -544,23 +544,23 @@
       },
       "properties": [
         {
-          "name": "anoncreds:registry-id",
+          "name": "skopos:registry-id",
           "value": "AS-16"
         },
         {
-          "name": "anoncreds:kind",
+          "name": "skopos:kind",
           "value": "unconditional"
         },
         {
-          "name": "anoncreds:classical",
+          "name": "skopos:classical",
           "value": "unreviewed"
         },
         {
-          "name": "anoncreds:quantum",
+          "name": "skopos:quantum",
           "value": "unknown"
         },
         {
-          "name": "anoncreds:review-by",
+          "name": "skopos:review-by",
           "value": "2027-03-31"
         }
       ]

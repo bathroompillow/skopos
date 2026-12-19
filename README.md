@@ -1,11 +1,11 @@
-# anoncreds
+# skopos
 
 Anonymous, scope-exclusive pseudonyms for joining a group, issued
 against an account without the server learning which account.
 
 Status: implementation in progress. Internal packages exist for
 group, hash-to-curve, parameters, sponge, transcript, proofs, suite,
-wire, issuance and registration; the public anoncreds package
+wire, issuance and registration; the public skopos package
 implements SPEC 4; the assumption registry is embedded (INV-AST-1).
 No release yet. Open items are in docs/INVARIANTS.txt and
 docs/THREAT_MODEL.txt section 10.

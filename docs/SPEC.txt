@@ -491,7 +491,7 @@ pseudonym bans end anyway, so the reroll window adds nothing for them.
 
 4. API SURFACE
 
-The public API is package anoncreds (module root). Packages under
+The public API is package skopos (module root). Packages under
 internal/ are not importable: the API is the contract. No exported
 function accepts or returns a raw element or scalar (INV-API-1).
 Every verification failure returns one undifferentiated error
@@ -653,26 +653,26 @@ AcceptPrevious.
 4.6 Example
 
   // Server setup
-  ks, _ := anoncreds.GenerateKeySet()
+  ks, _ := skopos.GenerateKeySet()
   p0, _ := ks.Params(0)
   encoded := p0.Encode()  // 72 bytes, send to the client
 
   // Client
   fp := p0.Fingerprint()  // received out of band
-  pins, _ := anoncreds.NewPins(fp)
-  p, _ := anoncreds.LoadParams(encoded, pins)
-  req, state, _ := anoncreds.IssueRequest(p)
+  pins, _ := skopos.NewPins(fp)
+  p, _ := skopos.LoadParams(encoded, pins)
+  req, state, _ := skopos.IssueRequest(p)
 
   // Server
-  issuer, _ := anoncreds.NewIssuer(ks, 0, myStore{})
+  issuer, _ := skopos.NewIssuer(ks, 0, myStore{})
   resp, _ := issuer.Issue(account, req)
 
   // Client
-  cred, _ := anoncreds.Unblind(p, state, resp)
-  msg, _ := anoncreds.Register(p, cred, []byte("scope"), []byte("ctx"))
+  cred, _ := skopos.Unblind(p, state, resp)
+  msg, _ := skopos.Register(p, cred, []byte("scope"), []byte("ctx"))
 
   // Server
-  verifier, _ := anoncreds.NewVerifier(ks, 0)
+  verifier, _ := skopos.NewVerifier(ks, 0)
   nym, epoch, _ := verifier.Verify([]byte("scope"), []byte("ctx"), msg)
   // application atomically claims nym in its store
 
