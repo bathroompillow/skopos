@@ -58,6 +58,37 @@ func H() (group.Point, error) {
 	return p, nil
 }
 
+// PseudonymBaseTag is the hash-to-curve tag for the pseudonym base T
+// (INV-NYM-1). Distinct from HTag and from every transcript tag, so a
+// scope cannot be confused with a context (INV-CTX-4).
+const PseudonymBaseTag = "SEPKV-V01-NYM-SCOPE"
+
+// ErrScope is returned for an empty scope (INV-NYM-5).
+var ErrScope = errors.New("suite: empty scope")
+
+// PseudonymBase derives the scope's pseudonym base
+// T = HashToGroup(PseudonymBaseTag, scope). A client's pseudonym for
+// that scope is nym = k*T with its credential-bound secret k (INV-NYM-1).
+// The empty scope is refused (INV-NYM-5). Determinism and scope
+// separation are tested below.
+func PseudonymBase(scope []byte) (group.Point, error) {
+	if len(scope) == 0 {
+		return group.Point{}, ErrScope
+	}
+	pt, err := h2c.HashToCurveP256(scope, []byte(PseudonymBaseTag))
+	if err != nil {
+		return group.Point{}, ErrH
+	}
+	p, err := group.PointFromH2C(pt)
+	if err != nil {
+		return group.Point{}, ErrH
+	}
+	if p.IsIdentity() {
+		return group.Point{}, ErrH
+	}
+	return p, nil
+}
+
 // KeySet holds the server's two secret scalars and the matching public
 // points X0 = x0*H and X1 = x1*G. The secrets are unexported; the
 // issuer package reaches them through methods added there (Issue,

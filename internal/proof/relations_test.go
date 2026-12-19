@@ -54,7 +54,7 @@ func vecH(t *testing.T) group.Point {
 	t.Helper()
 	h, err := suite.H()
 	if err != nil {
-	t.Fatalf("suite.H: %v", err)
+		t.Fatalf("suite.H: %v", err)
 	}
 	return h
 }
@@ -88,6 +88,28 @@ func TestINV_TST_4_SigmaRelationsVectors(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			if id == "" {
 				t.Fatal("vector has no Id")
+			}
+			// pseudonym-base records carry no params (no Epoch, X0, X1):
+			// dispatch on Relation before parsing them.
+			if v["Relation"] == "pseudonym-base" {
+				got, err := suite.PseudonymBase(mustHex(t, v["Scope"]))
+				switch v["Verdict"] {
+				case "accept":
+					if err != nil {
+						t.Fatalf("PseudonymBase: %v", err)
+					}
+					want := parseCompressed(t, v["T"])
+					if !got.Equal(want) {
+						t.Fatal("PseudonymBase mismatch")
+					}
+				case "reject":
+					if err == nil {
+						t.Fatal("PseudonymBase accepted, want reject")
+					}
+				default:
+					t.Fatalf("unknown Verdict %q", v["Verdict"])
+				}
+				return
 			}
 			epoch, err := strconv.ParseUint(v["Epoch"], 10, 16)
 			if err != nil {

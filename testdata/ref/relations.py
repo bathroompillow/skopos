@@ -289,6 +289,22 @@ def generate() -> Iterator[dict[str, str]]:
            "Context": b"other-context".hex(),
            "Proof": proof_reg.hex(), "Verdict": "reject"}
 
+    # Pseudonym-base derivation: the Go suite.PseudonymBase must match.
+    yield {
+        "Id": "sigma/pseudonym-base/test-scope",
+        "Relation": "pseudonym-base",
+        "Scope": scope.hex(),
+        "T": p256.compress(T).hex(),
+        "Verdict": "accept",
+    }
+    yield {
+        "Id": "sigma/pseudonym-base/empty",
+        "Relation": "pseudonym-base",
+        "Scope": "",
+        "T": "",
+        "Verdict": "reject",
+    }
+
 
 HEADER = """\
 # File: testdata/vectors/sigma_relations.txt

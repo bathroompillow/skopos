@@ -143,3 +143,15 @@ CV = 033d3629a0267e9db95a67ebf4d049653c7b1580070e114bf677be0ed6dfe572b8
 Id = sigma/registration/wrong-context
 Proof = d8e9911f695d06202175389bac9783bdd30cba1196044b2e6c8bedc2d0a6fa96af624b035358e3cc8111daf820e273de13a75764595f375d898b39c966491470fc03018c7938f3a0ae5511b065d53370ccc8cbd6322de0de743577a065a929a9a0943305949a3162ec132f0a849027106242cc0b63bdd171a8f9322059ce3a6c
 Verdict = reject
+
+Id = sigma/pseudonym-base/test-scope
+Relation = pseudonym-base
+Scope = 746573742d73636f7065
+T = 031b6bcd45afe9cc45da17a4f9009bbf22fd09d513cff49305d8ce5f5a644487ed
+Verdict = accept
+
+Id = sigma/pseudonym-base/empty
+Relation = pseudonym-base
+Scope =
+T =
+Verdict = reject

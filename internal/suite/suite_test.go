@@ -173,3 +173,46 @@ func TestINV_RNG_2_GenerateKeySetFailsOnBadReader(t *testing.T) {
 		t.Fatal("expected error on failing reader")
 	}
 }
+
+func TestINV_NYM_1_Deterministic(t *testing.T) {
+	t1, err := PseudonymBase([]byte("scope-a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t2, err := PseudonymBase([]byte("scope-a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !t1.Equal(t2) {
+		t.Fatal("PseudonymBase not deterministic")
+	}
+}
+
+func TestINV_NYM_1_DifferentScopes(t *testing.T) {
+	t1, err := PseudonymBase([]byte("scope-a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t2, err := PseudonymBase([]byte("scope-b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if t1.Equal(t2) {
+		t.Fatal("different scopes gave same T")
+	}
+}
+
+func TestINV_NYM_5_EmptyScopeRefused(t *testing.T) {
+	if _, err := PseudonymBase(nil); err == nil {
+		t.Fatal("nil scope accepted")
+	}
+	if _, err := PseudonymBase([]byte{}); err == nil {
+		t.Fatal("empty scope accepted")
+	}
+}
+
+func TestINV_CTX_4_TagsDiffer(t *testing.T) {
+	if HTag == PseudonymBaseTag {
+		t.Fatal("H and pseudonym-base tags are equal")
+	}
+}
