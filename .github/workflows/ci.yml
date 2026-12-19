@@ -23,6 +23,8 @@ jobs:
         run: |
           go mod tidy
           git diff --exit-code go.mod go.sum
+      - name: shell syntax check
+        run: sh -n scripts/ci.sh
       - name: CI
         run: sh scripts/ci.sh
 

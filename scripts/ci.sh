@@ -47,26 +47,23 @@ python3 testdata/ref/check.py | tail -1
 
 say "registry freshness"
 python3 scripts/check_registry.py
-
 if [ "$SKIP_FUZZ" != 1 ]; then
     say "fuzz (short, ${FUZZTIME} each)"
-    for target in \
-        "internal/params FuzzDecode" \
-        "internal/transcript FuzzTag" \
-        "internal/proof FuzzUnmarshal" \
-        "internal/wire FuzzUnframe" \
-        "internal/group FuzzPointFromBytes" \
-        "internal/group FuzzScalarFromBytes" \
-        "internal/group FuzzScalarArithmetic" \
-        "internal/h2c FuzzHashToCurveP256" \
-        "internal/sponge FuzzAbsorbSplitAndSqueezeChunks"
-	". FuzzParseAssumptions" \
-    do
-        pkg="${target% *}"
-        fuzz="${target#* }"
+    while IFS=' ' read -r pkg fuzz; do
+        [ -n "$pkg" ] || continue
         say "fuzz $pkg $fuzz ${FUZZTIME}"
         go test "$pkg" -run '^$' -fuzz "$fuzz" -fuzztime "$FUZZTIME"
-    done
+    done <<'TARGETS'
+internal/params FuzzDecode
+internal/transcript FuzzTag
+internal/proof FuzzUnmarshal
+internal/wire FuzzUnframe
+internal/group FuzzPointFromBytes
+internal/group FuzzScalarFromBytes
+internal/group FuzzScalarArithmetic
+internal/h2c FuzzHashToCurveP256
+internal/sponge FuzzAbsorbSplitAndSqueezeChunks
+. FuzzParseAssumptions
+TARGETS
 fi
-
 say "OK"
