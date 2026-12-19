@@ -22,8 +22,8 @@ import (
 // SuiteID and Version are the wire-format suite and version, matching
 // the parameter encoding (INV-PAR-1).
 const (
-	SuiteID  = params.SuiteID // 0x01
-	Version  = uint16(1)      // 0x0001
+	SuiteID    = params.SuiteID // 0x01
+	Version    = uint16(1)      // 0x0001
 	HeaderSize = 4
 )
 

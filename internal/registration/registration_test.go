@@ -7,7 +7,7 @@ import (
 	"io"
 	"testing"
 
-//	"github.com/bathroompillow/anoncreds/internal/group"
+	//	"github.com/bathroompillow/anoncreds/internal/group"
 	"github.com/bathroompillow/anoncreds/internal/issuance"
 	"github.com/bathroompillow/anoncreds/internal/params"
 	"github.com/bathroompillow/anoncreds/internal/suite"
