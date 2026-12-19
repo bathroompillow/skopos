@@ -144,6 +144,9 @@ not enforce. Registration is a single unauthenticated message.
 - python3 testdata/ref/check.py   independent reference and vectors
 - python3 scripts/check_registry.py
                                   registry freshness (INV-AST-3)
+- CI also runs govulncheck (reachable vulnerabilities in the stdlib and
+  dependencies) and actionlint. Neither is a cryptographic audit; see
+  docs/ASSUMPTIONS.txt for what is unreviewed.
 
 ## Releases
 
