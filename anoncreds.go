@@ -107,6 +107,54 @@ func LoadKeySet(encoded []byte) (*KeySet, error) {
 	return &KeySet{k: k}, nil
 }
 
+// Encode returns the 130-byte persisted form of the credential:
+// U_compressed(33) || V_compressed(33) || K(32) || fp(32). Both K
+// and the credential are secret material: this is for the client's
+// own storage, not for transmission.
+func (c *Credential) Encode() []byte {
+	uB, _ := c.c.U.Bytes()
+	vB, _ := c.c.V.Bytes()
+	kB := c.c.K.Bytes()
+	out := make([]byte, 0, 130)
+	out = append(out, uB[:]...)
+	out = append(out, vB[:]...)
+	out = append(out, kB[:]...)
+	out = append(out, c.c.Fp[:]...)
+	return out
+}
+
+// LoadCredential decodes the 130-byte form and refuses structurally
+// invalid input: wrong length, identity U or V, zero K (INV-ENC-2,
+// INV-MAC-4). Every refusal is ErrVerify. The pairing V = (x0 +
+// x1*K)*U cannot be checked here — the client does not hold x0, x1;
+// the server's registration verification is what checks validity.
+func LoadCredential(encoded []byte) (*Credential, error) {
+	if len(encoded) != 130 {
+		return nil, ErrVerify
+	}
+	u, err := group.PointFromBytes(encoded[0:33])
+	if err != nil {
+		return nil, ErrVerify
+	}
+	v, err := group.PointFromBytes(encoded[33:66])
+	if err != nil {
+		return nil, ErrVerify
+	}
+	k, err := group.ScalarFromBytes(encoded[66:98])
+	if err != nil {
+		return nil, ErrVerify
+	}
+	if u.IsIdentity() || v.IsIdentity() || k.IsZero() {
+		return nil, ErrVerify
+	}
+	var fp params.Fingerprint
+	copy(fp[:], encoded[98:130])
+	return &Credential{
+		c:  &issuance.Credential{U: u, V: v, K: k, Fp: fp},
+		fp: Fingerprint(fp),
+	}, nil
+}
+
 // Encode returns the 130-byte persisted form:
 // x0(32) || x1(32) || X0_compressed(33) || X1_compressed(33).
 func (k *KeySet) Encode() []byte {

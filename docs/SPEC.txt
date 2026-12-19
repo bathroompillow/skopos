@@ -531,7 +531,13 @@ Every verification failure returns one undifferentiated error
   Credential
     An opaque credential issued to the client, bound to the parameter
     fingerprint it was issued under (INV-PAR-4). Fingerprint() returns
-    that fingerprint.
+    that fingerprint. Encode() []byte returns the 130-byte persisted
+    form U_compressed(33) || V_compressed(33) || K(32) || fp(32).
+    LoadCredential(encoded []byte) (*Credential, error) decodes it,
+    refusing wrong length, identity U or V, and zero K (INV-ENC-2,
+    INV-MAC-4). Pairing with the issuer's key cannot be checked on
+    load (the client does not hold x0, x1); the server's verification
+    is what checks validity.
 
   IssuanceState
     The client's state during one issuance round. Opaque.
@@ -552,6 +558,11 @@ Every verification failure returns one undifferentiated error
     IssuanceStore.
     NewIssuer(ks *KeySet, epoch uint16, store IssuanceStore) (*Issuer, error)
     Issue(account, request []byte) ([]byte, error)
+    NewIssuer refuses a nil store (INV-POL-1). An application that
+    genuinely does not want the one-credential-per-account policy
+    supplies a no-op store: one that always calls compute and returns
+    its response. The library cannot enforce that a store is atomic;
+    it can only require that the application decides.
 
   Verifier
     The server's verifying side, bound to one key set and one epoch,

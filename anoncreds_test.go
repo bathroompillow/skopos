@@ -264,3 +264,56 @@ func TestErrVerify(t *testing.T) {
 		t.Fatalf("LoadKeySet(nil): %v, want ErrVerify", err)
 	}
 }
+
+func TestCredentialEncodeRoundTrip(t *testing.T) {
+	ks, _, p := setup(t)
+	req, state, _ := anoncreds.IssueRequest(p)
+	issuer, _ := anoncreds.NewIssuer(ks, 0, &memStore{})
+	resp, _ := issuer.Issue([]byte("a"), req)
+	cred, _ := anoncreds.Unblind(p, state, resp)
+
+	enc := cred.Encode()
+	if len(enc) != 130 {
+		t.Fatalf("len %d, want 130", len(enc))
+	}
+	cred2, err := anoncreds.LoadCredential(enc)
+	if err != nil {
+		t.Fatalf("LoadCredential: %v", err)
+	}
+	if cred2.Fingerprint() != cred.Fingerprint() {
+		t.Fatal("fingerprint mismatch after round trip")
+	}
+	// The round-tripped credential still registers and verifies.
+	msg, err := anoncreds.Register(p, cred2, []byte("s"), []byte("c"))
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	v, _ := anoncreds.NewVerifier(ks, 0)
+	if _, _, err := v.Verify([]byte("s"), []byte("c"), msg); err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+}
+
+func TestLoadCredentialRefusesBadInput(t *testing.T) {
+	ks, _, p := setup(t)
+	req, state, _ := anoncreds.IssueRequest(p)
+	issuer, _ := anoncreds.NewIssuer(ks, 0, &memStore{})
+	resp, _ := issuer.Issue([]byte("a"), req)
+	cred, _ := anoncreds.Unblind(p, state, resp)
+	enc := cred.Encode()
+
+	if _, err := anoncreds.LoadCredential(enc[:len(enc)-1]); err == nil {
+		t.Fatal("short input accepted")
+	}
+	if _, err := anoncreds.LoadCredential(append(append([]byte(nil), enc...), 0)); err == nil {
+		t.Fatal("long input accepted")
+	}
+	// Zero K (bytes 66..98).
+	bad := append([]byte(nil), enc...)
+	for i := 66; i < 98; i++ {
+		bad[i] = 0
+	}
+	if _, err := anoncreds.LoadCredential(bad); err == nil {
+		t.Fatal("zero K accepted")
+	}
+}
