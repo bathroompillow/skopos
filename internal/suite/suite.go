@@ -160,6 +160,47 @@ func LoadKeySet(x0, x1 group.Scalar, X0, X1 group.Point) (*KeySet, error) {
 	return &KeySet{x0: x0, x1: x1, p0: X0, p1: X1}, nil
 }
 
+// Encode returns the 130-byte persisted form of the key set:
+// x0(32) || x1(32) || X0_compressed(33) || X1_compressed(33). Loading
+// with LoadKeySetBytes checks the pairing (INV-KEY-2).
+func (k *KeySet) Encode() [130]byte {
+	var out [130]byte
+	x0B := k.x0.Bytes()
+	x1B := k.x1.Bytes()
+	copy(out[0:32], x0B[:])
+	copy(out[32:64], x1B[:])
+	x0P, _ := k.p0.Bytes()
+	x1P, _ := k.p1.Bytes()
+	copy(out[64:97], x0P[:])
+	copy(out[97:130], x1P[:])
+	return out
+}
+
+// LoadKeySetBytes decodes the 130-byte encoding and checks X0 = x0*H,
+// X1 = x1*G (INV-KEY-2). Every refusal is ErrKey.
+func LoadKeySetBytes(b []byte) (*KeySet, error) {
+	if len(b) != 130 {
+		return nil, ErrKey
+	}
+	x0, err := group.ScalarFromBytes(b[0:32])
+	if err != nil {
+		return nil, ErrKey
+	}
+	x1, err := group.ScalarFromBytes(b[32:64])
+	if err != nil {
+		return nil, ErrKey
+	}
+	X0, err := group.PointFromBytes(b[64:97])
+	if err != nil {
+		return nil, ErrKey
+	}
+	X1, err := group.PointFromBytes(b[97:130])
+	if err != nil {
+		return nil, ErrKey
+	}
+	return LoadKeySet(x0, x1, X0, X1)
+}
+
 // Params builds the canonical parameter set for one epoch from the key
 // set (INV-PAR-1, INV-PAR-4). The fingerprint of the returned Params
 // binds (epoch, X0, X1) into one value; a credential issued under it

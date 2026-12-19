@@ -1,0 +1,319 @@
+// File: anoncreds.go
+
+// Package anoncreds is the public API of the scope-exclusive
+// pseudonym library (SPEC 4).
+//
+// No exported function accepts or returns a raw element or scalar
+// (INV-API-1). Every refusal is ErrVerify (INV-API-2). No package-
+// level mutable state exists (INV-API-3). No exported function takes
+// a randomness argument (INV-RNG-3); the exported functions use
+// crypto/rand.Reader internally.
+package anoncreds
+
+import (
+	"crypto/rand"
+	"errors"
+
+	"github.com/bathroompillow/anoncreds/internal/group"
+	"github.com/bathroompillow/anoncreds/internal/issuance"
+	"github.com/bathroompillow/anoncreds/internal/params"
+	"github.com/bathroompillow/anoncreds/internal/proof"
+	"github.com/bathroompillow/anoncreds/internal/registration"
+	"github.com/bathroompillow/anoncreds/internal/suite"
+	"github.com/bathroompillow/anoncreds/internal/wire"
+)
+
+// ErrVerify is returned by every refusal in the API (INV-API-2).
+var ErrVerify = errors.New("anoncreds: refused")
+
+// Fingerprint is a parameter fingerprint (SPEC 3.4).
+type Fingerprint [32]byte
+
+// Pins is a set of at most two fingerprints (INV-PAR-7). The zero
+// value is the empty set: it refuses every parameter set
+// (INV-PAR-8).
+type Pins struct {
+	p params.Pins
+}
+
+// NewPins builds a pin set from one or two fingerprints. Duplicates
+// are collapsed. 0 or 3+ is ErrVerify (INV-PAR-7).
+func NewPins(fps ...Fingerprint) (Pins, error) {
+	pfs := make([]params.Fingerprint, len(fps))
+	for i, f := range fps {
+		pfs[i] = params.Fingerprint(f)
+	}
+	p, err := params.NewPins(pfs...)
+	if err != nil {
+		return Pins{}, ErrVerify
+	}
+	return Pins{p: p}, nil
+}
+
+// Len returns the number of pins in the set.
+func (p Pins) Len() int { return p.p.Len() }
+
+// Params is an immutable pinned parameter set, obtained only from
+// LoadParams (INV-PAR-3).
+type Params struct {
+	p *params.Params
+}
+
+// LoadParams decodes the 72-byte canonical encoding (INV-PAR-1) and
+// refuses unless the fingerprint matches a pin (INV-PAR-2). Every
+// refusal is ErrVerify.
+func LoadParams(encoded []byte, pins Pins) (*Params, error) {
+	p, err := params.Parse(encoded, pins.p)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &Params{p: p}, nil
+}
+
+// Encode returns the 72-byte canonical encoding.
+func (p *Params) Encode() [params.EncodedSize]byte { return p.p.Bytes() }
+
+// Epoch returns the epoch of the parameter set.
+func (p *Params) Epoch() uint16 { return p.p.Epoch() }
+
+// Fingerprint returns the parameter fingerprint.
+func (p *Params) Fingerprint() Fingerprint {
+	return Fingerprint(p.p.Fingerprint())
+}
+
+// KeySet is one server key set: secrets (x0, x1) and public points
+// X0 = x0*H, X1 = x1*G (INV-KEY-1, INV-KEY-2). The secrets are
+// unexported.
+type KeySet struct {
+	k *suite.KeySet
+}
+
+// GenerateKeySet samples fresh x0 and x1 from crypto/rand.
+func GenerateKeySet() (*KeySet, error) {
+	k, err := suite.GenerateKeySet(rand.Reader)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &KeySet{k: k}, nil
+}
+
+// LoadKeySet decodes the 130-byte encoding and checks X0 = x0*H,
+// X1 = x1*G (INV-KEY-2). Every refusal is ErrVerify.
+func LoadKeySet(encoded []byte) (*KeySet, error) {
+	k, err := suite.LoadKeySetBytes(encoded)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &KeySet{k: k}, nil
+}
+
+// Encode returns the 130-byte persisted form:
+// x0(32) || x1(32) || X0_compressed(33) || X1_compressed(33).
+func (k *KeySet) Encode() []byte {
+	b := k.k.Encode()
+	return b[:]
+}
+
+// Params returns the canonical parameter set for the given epoch
+// (INV-PAR-1).
+func (k *KeySet) Params(epoch uint16) (*Params, error) {
+	p, err := suite.Params(k.k, epoch)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &Params{p: p}, nil
+}
+
+// Credential is an opaque credential issued to the client, bound to
+// the parameter fingerprint it was issued under (INV-PAR-4).
+type Credential struct {
+	c  *issuance.Credential
+	fp Fingerprint
+}
+
+// Fingerprint returns the parameter fingerprint the credential was
+// issued under.
+func (c *Credential) Fingerprint() Fingerprint { return c.fp }
+
+// IssuanceState is the client's state during one issuance round.
+type IssuanceState struct {
+	s *issuance.RequestState
+}
+
+// IssueRequest samples k fresh (INV-EPO-1), builds the 133-byte
+// request message (SPEC 2.5, 3.3) and the client's state.
+func IssueRequest(p *Params) ([]byte, *IssuanceState, error) {
+	if p == nil || p.p == nil {
+		return nil, nil, ErrVerify
+	}
+	req, st, err := issuance.ClientRequest(p.p, rand.Reader)
+	if err != nil {
+		return nil, nil, ErrVerify
+	}
+	return req, &IssuanceState{s: st}, nil
+}
+
+// Unblind parses the 166-byte response, refuses U' = identity
+// (INV-ISS-3), verifies the response proof, and returns a Credential
+// bound to p.Fingerprint().
+func Unblind(p *Params, st *IssuanceState, resp []byte) (*Credential, error) {
+	if p == nil || p.p == nil || st == nil || st.s == nil {
+		return nil, ErrVerify
+	}
+	c, err := issuance.ClientUnblind(p.p, st.s, resp, rand.Reader)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &Credential{c: c, fp: Fingerprint(c.Fp)}, nil
+}
+
+// Register builds the 264-byte registration message (SPEC 2.6).
+// Refuses an empty scope (INV-NYM-5) or context (INV-CTX-2). Refuses
+// a Credential whose fingerprint does not match p.Fingerprint()
+// (INV-PAR-4).
+func Register(p *Params, cred *Credential, scope, ctx []byte) ([]byte, error) {
+	if p == nil || p.p == nil || cred == nil || cred.c == nil {
+		return nil, ErrVerify
+	}
+	msg, err := registration.ClientRegister(p.p, cred.c, scope, ctx, rand.Reader)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return msg, nil
+}
+
+// IssuanceStore is the application's atomic reservation (INV-POL-1).
+// Reserve atomically stores a response for (account, epoch, cPrime),
+// or returns the stored response if the same cPrime is already stored
+// for (account, epoch), or refuses if a different cPrime is stored
+// for that (account, epoch). compute is called only if no entry
+// exists; the store must call it inside the atomic section.
+type IssuanceStore interface {
+	Reserve(account []byte, epoch uint16, cPrime []byte,
+		compute func() ([]byte, error)) ([]byte, error)
+}
+
+// Issuer is the server's issuing side, bound to one key set, one
+// epoch, and one IssuanceStore.
+type Issuer struct {
+	ks    *suite.KeySet
+	p     *params.Params
+	epoch uint16
+	store IssuanceStore
+}
+
+// NewIssuer builds an Issuer for the given key set, epoch, and store.
+func NewIssuer(ks *KeySet, epoch uint16, store IssuanceStore) (*Issuer, error) {
+	if ks == nil || ks.k == nil || store == nil {
+		return nil, ErrVerify
+	}
+	p, err := suite.Params(ks.k, epoch)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &Issuer{ks: ks.k, p: p, epoch: epoch, store: store}, nil
+}
+
+// Issue verifies the 133-byte request (INV-ISS-2), extracts C', and
+// calls store.Reserve with a compute function that samples u fresh
+// (INV-ISS-6) and produces the 166-byte response.
+func (i *Issuer) Issue(account, request []byte) ([]byte, error) {
+	payload, err := wire.Unframe(wire.TypeIssuanceRequest, request)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	cp, err := group.PointFromBytes(payload[:33])
+	if err != nil {
+		return nil, ErrVerify
+	}
+	pr, err := proof.UnmarshalProof(payload[33:], 2)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	rel := proof.IssuanceRequestRelation(i.p.X1(), cp)
+	tr, err := proof.IssuanceRequestTranscript(i.p, cp)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	if err := proof.Verify(rel, pr, tr); err != nil {
+		return nil, ErrVerify
+	}
+	cpB, err := cp.Bytes()
+	if err != nil {
+		return nil, ErrVerify
+	}
+	resp, err := i.store.Reserve(account, i.epoch, cpB[:], func() ([]byte, error) {
+		r, err := issuance.ServerResponse(i.ks, i.p, request, rand.Reader)
+		if err != nil {
+			return nil, ErrVerify
+		}
+		return r, nil
+	})
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return resp, nil
+}
+
+// Verifier is the server's verifying side, bound to one key set and
+// one epoch, plus at most one retired key set for rotation
+// (INV-KEY-3, INV-PAR-7).
+type Verifier struct {
+	curKS      *suite.KeySet
+	curParams  *params.Params
+	curEpoch   uint16
+	prevKS     *suite.KeySet
+	prevParams *params.Params
+	prevEpoch  uint16
+	hasPrev    bool
+}
+
+// NewVerifier builds a Verifier for the given key set and epoch.
+func NewVerifier(ks *KeySet, epoch uint16) (*Verifier, error) {
+	if ks == nil || ks.k == nil {
+		return nil, ErrVerify
+	}
+	p, err := suite.Params(ks.k, epoch)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &Verifier{curKS: ks.k, curParams: p, curEpoch: epoch}, nil
+}
+
+// AcceptPrevious allows accepting the previous epoch during a grace
+// window (INV-EPO-6, INV-PAR-7): at most one previous key set may be
+// accepted. A second call is ErrVerify.
+func (v *Verifier) AcceptPrevious(ks *KeySet, epoch uint16) error {
+	if ks == nil || ks.k == nil || v.hasPrev {
+		return ErrVerify
+	}
+	p, err := suite.Params(ks.k, epoch)
+	if err != nil {
+		return ErrVerify
+	}
+	v.prevKS = ks.k
+	v.prevParams = p
+	v.prevEpoch = epoch
+	v.hasPrev = true
+	return nil
+}
+
+// Verify parses the 264-byte message, rejects identity U' or nym
+// (INV-MAC-1, INV-NYM-3), recomputes Z from the key set (INV-MAC-2),
+// and verifies the proof against (scope, ctx, msg). It returns the
+// canonical 33-byte pseudonym and the epoch it verified under. The
+// application must atomically insert the pseudonym into its
+// scope-specific uniqueness store (INV-POL-2).
+func (v *Verifier) Verify(scope, ctx, msg []byte) ([]byte, uint16, error) {
+	nym, err := registration.ServerVerify(v.curKS, v.curParams, scope, ctx, msg)
+	if err == nil {
+		return nym, v.curEpoch, nil
+	}
+	if v.hasPrev {
+		nym, err = registration.ServerVerify(v.prevKS, v.prevParams, scope, ctx, msg)
+		if err == nil {
+			return nym, v.prevEpoch, nil
+		}
+	}
+	return nil, 0, ErrVerify
+}
