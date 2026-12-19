@@ -630,9 +630,14 @@ Every verification failure returns one undifferentiated error
 
 4.4 Errors
 
-Every refusal in the API is ErrVerify (INV-API-2). Causes are never
-distinguished. Reasons exist only for local debugging; the exported
-functions do not expose them.
+Every verification refusal in the API is ErrVerify (INV-API-2).
+Causes are never distinguished. Reasons exist only for local
+debugging; the exported functions do not expose them.
+
+ParseAssumptions returns ErrRegistry for a text that does not match
+the grammar of docs/ASSUMPTIONS.txt section 1 (4.7). This is a
+programming error in caller-supplied text, not a verification
+refusal.
 
 4.5 Rotation
 
@@ -667,3 +672,33 @@ AcceptPrevious.
   verifier, _ := anoncreds.NewVerifier(ks, 0)
   nym, epoch, _ := verifier.Verify([]byte("scope"), []byte("ctx"), msg)
   // application atomically claims nym in its store
+
+4.7 Assumption registry
+
+  Record
+    One assumption registry entry. Its fields match the keys of
+    docs/ASSUMPTIONS.txt section 1: ID, Name, Statement, Kind,
+    Classical, Quantum, IfBroken, Basis, ReviewBy (required);
+    PolicyDeprecateAfter, PolicyDisallowAfter, PolicySource, Watch
+    (optional).
+
+  ParseAssumptions(text []byte) ([]Record, error)
+    Parses registry text with the strict grammar of ASSUMPTIONS.txt
+    section 1. A block of "key: value" lines separated by blank
+    lines is a record if it begins with id: AS-<digits>; anything
+    else is prose and is skipped. Unknown keys, duplicate keys, a
+    reused id, a bad enumerated value and a malformed date are
+    ErrRegistry (INV-AST-1).
+
+  Assumptions() ([]Record, error)
+    The records parsed from the embedded docs/ASSUMPTIONS.txt
+    (INV-AST-1).
+
+  Health(now time.Time) []Record
+    Every record whose review-by or policy date has passed, or whose
+    classical or quantum status is neither "holds" nor
+    "unconditional" (INV-AST-3). now is its input: it reads no clock
+    itself. It is deterministic and never panics.
+
+  ErrRegistry
+    The error ParseAssumptions returns for a malformed text.
