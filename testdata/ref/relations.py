@@ -33,6 +33,10 @@ def _scalar(label: str) -> int:
     m = hashlib.shake_128(label.encode("ascii")).digest(64)
     return int.from_bytes(m, "big") % (N - 1) + 1
 
+def _uniform_scalar(label: str) -> int:
+    """Deterministic scalar in [0, N-1] from a label."""
+    m = hashlib.shake_128(label.encode("ascii")).digest(64)
+    return int.from_bytes(m, "big") % N
 
 def _len4(b: bytes) -> bytes:
     return len(b).to_bytes(4, "little") + b
@@ -238,8 +242,8 @@ def generate() -> Iterator[dict[str, str]]:
     U = p256.mul(cred_r, Up)
     V = p256.mul(cred_r, p256.add(Vp, p256.neg(p256.mul(s, Up))))
     r2 = _scalar("reg.r2")
-    rp = _scalar("reg.rp")
-    r1 = _scalar("reg.r1")
+    rp = _uniform_scalar("reg.rp")   # was _scalar
+    r1 = _uniform_scalar("reg.r1")   # was _scalar
     nrk = _scalar("reg.nk")
     nr1 = _scalar("reg.nr1")
     nrp = _scalar("reg.nrp")
