@@ -1,0 +1,71 @@
+#!/bin/sh
+# File: scripts/ci.sh
+#
+# Runs the CI matrix from anywhere. Exit status is 0 iff every check
+# passes. Host-specific files (e.g. .github/workflows/ci.yml) are thin
+# wrappers that call this script.
+#
+# Short fuzz per target (FUZZTIME, default 10s) on every change; a
+# scheduled job runs the long fuzz (FUZZTIME=600s) and the registry
+# freshness check (INV-AST-3, INV-TST-5).
+set -eu
+
+cd "$(dirname "$0")/.."
+
+FUZZTIME="${FUZZTIME:-10s}"
+SKIP_RACE="${SKIP_RACE:-0}"
+SKIP_PUREGO="${SKIP_PUREGO:-0}"
+SKIP_FUZZ="${SKIP_FUZZ:-0}"
+
+say() { printf '\n== %s\n' "$1"; }
+
+say "go vet"
+go vet ./...
+
+say "gofmt"
+unformatted=$(find . -name '*.go' -not -path './.git/*' -exec gofmt -l {} +)
+if [ -n "$unformatted" ]; then
+    printf 'gofmt -l:\n%s\n' "$unformatted" >&2
+    exit 1
+fi
+
+say "go test (default)"
+go test ./...
+
+if [ "$SKIP_PUREGO" != 1 ]; then
+    say "go test -tags purego"
+    go test -tags purego ./...
+fi
+
+if [ "$SKIP_RACE" != 1 ]; then
+    say "go test -race"
+    go test -race ./...
+fi
+
+say "python reference"
+python3 testdata/ref/check.py | tail -1
+
+say "registry freshness"
+python3 scripts/check_registry.py
+
+if [ "$SKIP_FUZZ" != 1 ]; then
+    say "fuzz (short, ${FUZZTIME} each)"
+    for target in \
+        "internal/params FuzzDecode" \
+        "internal/transcript FuzzTag" \
+        "internal/proof FuzzUnmarshal" \
+        "internal/wire FuzzUnframe" \
+        "internal/group FuzzPointFromBytes" \
+        "internal/group FuzzScalarFromBytes" \
+        "internal/group FuzzScalarArithmetic" \
+        "internal/h2c FuzzHashToCurveP256" \
+        "internal/sponge FuzzAbsorbSplitAndSqueezeChunks"
+    do
+        pkg="${target% *}"
+        fuzz="${target#* }"
+        say "fuzz $pkg $fuzz ${FUZZTIME}"
+        go test "$pkg" -run '^$' -fuzz "$fuzz" -fuzztime "$FUZZTIME"
+    done
+fi
+
+say "OK"
