@@ -44,9 +44,9 @@ INV-ENC-3  Each value has exactly one accepted encoding: exact
 INV-ENC-4  Every top-level message carries a 4-byte header: a type
            tag (1 byte), the suite ID (1 byte) and a version
            (2 bytes, big-endian), checked on decode, so one kind of
-           message cannot be parsed as another. Type tags: 0x20
-           issuance request, 0x21 issuance response, 0x22
-           registration.
+           message cannot be parsed as another. Type tags are ASCII
+           letters: 0x51 'Q' issuance request, 0x53 'S' issuance
+           response, 0x52 'R' registration.
 
 INV-ENC-5  Input length is checked before parsing or allocation. No
            length read from input sizes an allocation beyond a fixed

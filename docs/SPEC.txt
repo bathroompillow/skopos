@@ -235,15 +235,15 @@ domain-separation tag per purpose (INV-GEN-2).
 3.3 Messages. Every message starts with a 4-byte header: a type tag
 (1 byte), the suite ID (1 byte, 0x01) and a version (2 bytes
 big-endian, 0x0001), checked on decode so one kind of message cannot
-be parsed as another (INV-ENC-4). Type tags: 0x20 issuance request,
-0x21 issuance response, 0x22 registration. Fields are fixed length
-for a given suite (INV-ANON-1). Proofs use the compact flavor: a
-proof with n witness scalars is (n + 1) scalars of 32 bytes. The
-payloads, before the header: an issuance request is one 33-byte
-element and a 96-byte proof (129 bytes); an issuance response is two
-elements and a 96-byte proof (162 bytes); a registration is four
-elements (nym, U', CV, C1) and a 128-byte proof (260 bytes). With the
-header: 133, 166 and 264 bytes.
+be parsed as another (INV-ENC-4). Type tags are ASCII letters:
+0x51 'Q' issuance request, 0x53 'S' issuance response, 0x52 'R'
+registration. Fields are fixed length for a given suite (INV-ANON-1).
+Proofs use the compact flavor: a proof with n witness scalars is
+(n + 1) scalars of 32 bytes. The payloads, before the header: an
+issuance request is one 33-byte element and a 96-byte proof (129
+bytes); an issuance response is two elements and a 96-byte proof (162
+bytes); a registration is four elements (nym, U', CV, C1) and a
+128-byte proof (260 bytes). With the header: 133, 166 and 264 bytes.
 
 3.4 Parameters. The issuer chooses two public elements, X0 and X1, and
 an epoch. Everything else is a suite constant that the library
