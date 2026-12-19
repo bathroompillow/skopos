@@ -264,11 +264,21 @@ enumeration is a check, not a proof.
     and cannot compute Z). Whether the compact flavor satisfies this
     is open; the batchable flavor does, since A_i is sent. Ask the
     author before relying on Theorem 8.9 for G1.
-  - Concurrent issuance: [OIP] (CRYPTO 2024) upgrades KVAC issuance
-    to concurrently secure blind signatures; whether this
-    construction's one-round issuance is concurrently secure, or
-    needs that transformation, is open. Ask the author.
-
+  - [OIP] (CRYPTO 2024; ePrint 2023/1635) shows how to upgrade
+    CMZ keyed-verification credentials to concurrently secure blind
+    signatures on the same attributes, changing issuance only. The
+    upgrade adds public verifiability of the issuer's response proof
+    and one-more-unforgeability under concurrent sessions as a blind
+    signature. This construction claims neither: verification is
+    keyed (issuer-only), the credential is not transferrable. The
+    ROS attack that [OIP] fixes applies to U-Prove (§7), not to
+    CMZ; ROS requires the adversary to influence the challenge, and
+    here the response-proof challenge is fully determined by
+    server-side fresh values (u and the commitments A_i), so the
+    adversary cannot force challenge collisions. Whether muCMZ is
+    concurrently secure as a blind signature is not claimed and not
+    needed. (Our analysis; [OIP] does not claim an attack on
+    muCMZ.)
 
 2.10 The relations in the CFRG notation (draft-irtf-cfrg-sigma-
 protocols-03, section 3.4). G is the generator and is never a
