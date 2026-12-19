@@ -210,6 +210,17 @@ func (k *KeySet) VerifyCredential(secret group.Scalar, U, V group.Point) bool {
 	return V.Equal(want)
 }
 
+// ComputeZ returns Z = x0*Ubar + x1*C1 - CV from the server's secret
+// keys (SPEC 2.6, INV-MAC-2). The client never sends Z; the server
+// recomputes it here and verifies the proof against this value.
+// It reconstructs the third registration proof relation without
+// exposing x0 or x1.
+func (k *KeySet) ComputeZ(Ubar, C1, CV group.Point) group.Point {
+	return Ubar.ScalarMult(k.x0).
+		Add(C1.ScalarMult(k.x1)).
+		Sub(CV)
+}
+
 // KeyRing bounds the server to one active and at most one retired key
 // set (INV-KEY-3, INV-PAR-7). Provisional: the server package, when it
 // exists, will own the ring.
