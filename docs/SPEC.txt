@@ -23,7 +23,7 @@ Contents:
   1. Target properties
   2. Construction
   3. Group and serialization
-  4. API surface            (not yet written)
+  4. API surface
   5. Test vectors           (not yet written)
   6. Security assumptions and non-claims
   7. Non-goals
@@ -488,3 +488,171 @@ migration must be designed (D8) before any second suite exists. With
 epochs (2.11) a new suite can start at an epoch boundary, where
 pseudonym bans end anyway, so the reroll window adds nothing for them.
 
+
+4. API SURFACE
+
+The public API is package anoncreds (module root). Packages under
+internal/ are not importable: the API is the contract. No exported
+function accepts or returns a raw element or scalar (INV-API-1).
+Every verification failure returns one undifferentiated error
+(INV-API-2). No package-level mutable state exists (INV-API-3).
+
+4.1 Types
+
+  Fingerprint [32]byte
+    A parameter fingerprint (3.4).
+
+  Pins
+    A set of at most two fingerprints (INV-PAR-7). The zero value is
+    the empty set: it refuses every parameter set (INV-PAR-8).
+    NewPins(fps ...Fingerprint) (Pins, error) accepts 1 or 2,
+    collapses duplicates, and refuses 0 or 3+.
+
+  Params
+    An immutable pinned parameter set. Obtained only from LoadParams,
+    the only way to reach parameters from outside (INV-PAR-3).
+    LoadParams(encoded []byte, pins Pins) (*Params, error) decodes the
+    72-byte canonical encoding (INV-PAR-1) and refuses unless the
+    fingerprint matches a pin (INV-PAR-2). Every refusal is ErrVerify.
+    Methods: Encode() [72]byte, Epoch() uint16, Fingerprint().
+
+  KeySet
+    One server key set: secrets x0, x1 and public points
+    X0 = x0*H, X1 = x1*G (INV-KEY-1, INV-KEY-2). The secrets are
+    unexported.
+    GenerateKeySet() (*KeySet, error) samples fresh x0, x1.
+    LoadKeySet(encoded []byte) (*KeySet, error) decodes the 130-byte
+    form and checks X0 = x0*H, X1 = x1*G (INV-KEY-2).
+    Encode() []byte returns 130 bytes: x0(32) || x1(32) ||
+    X0_compressed(33) || X1_compressed(33).
+    Params(epoch uint16) (*Params, error) returns the canonical
+    parameter set for that epoch (INV-PAR-1).
+
+  Credential
+    An opaque credential issued to the client, bound to the parameter
+    fingerprint it was issued under (INV-PAR-4). Fingerprint() returns
+    that fingerprint.
+
+  IssuanceState
+    The client's state during one issuance round. Opaque.
+
+  IssuanceStore interface {
+      Reserve(account []byte, epoch uint16, cPrime []byte,
+          compute func() ([]byte, error)) ([]byte, error)
+  }
+    The application's atomic reservation (INV-POL-1). Reserve
+    atomically stores a response for (account, epoch, cPrime), or
+    returns the stored response if the same cPrime is already stored
+    for (account, epoch), or refuses if a different cPrime is stored
+    for that (account, epoch). compute is called only if no entry
+    exists; the store must call it inside the atomic section.
+
+  Issuer
+    The server's issuing side, bound to one key set, one epoch, one
+    IssuanceStore.
+    NewIssuer(ks *KeySet, epoch uint16, store IssuanceStore) (*Issuer, error)
+    Issue(account, request []byte) ([]byte, error)
+
+  Verifier
+    The server's verifying side, bound to one key set and one epoch,
+    plus at most one retired set for rotation.
+    NewVerifier(ks *KeySet, epoch uint16) (*Verifier, error)
+    AcceptPrevious(ks *KeySet, epoch uint16) error
+    Verify(scope, ctx, msg []byte) (nym []byte, epoch uint16, err error)
+
+  ErrVerify error
+    The single error returned by every refusal in the API
+    (INV-API-2). Causes are never distinguished.
+
+4.2 Client operations
+
+  IssueRequest(p *Params) (req []byte, st *IssuanceState, err error)
+    Samples k fresh (INV-EPO-1), builds C' = k*X1 + s*G, and returns
+    the 133-byte framed request (2.5, 3.3) and the state.
+
+  Unblind(p *Params, st *IssuanceState, resp []byte) (*Credential, error)
+    Parses the 166-byte response, refuses U' = identity (INV-ISS-3),
+    verifies the response proof, unblinds to a Credential bound to
+    p.Fingerprint().
+
+  Register(p *Params, cred *Credential, scope, ctx []byte) ([]byte, error)
+    Builds the 264-byte registration message (2.6). Refuses an empty
+    scope (INV-NYM-5) or context (INV-CTX-2). Refuses a Credential
+    whose fingerprint does not match p.Fingerprint() (INV-PAR-4).
+    scope and ctx are application-level inputs, not wire fields
+    (3.3): the application transports them separately and supplies
+    the same bytes to Verifier.Verify.
+
+  None takes a randomness argument: INV-RNG-3 says deterministic
+  randomness exists only in test code, not reachable from the
+  exported API. The exported functions use crypto/rand.Reader
+  internally; tests that need deterministic inputs use internal
+  packages.
+
+4.3 Server operations
+
+  Issuer.Issue(account, request []byte) ([]byte, error)
+    Parses the 133-byte request, verifies the request proof
+    (INV-ISS-2), samples u fresh (INV-ISS-6), and calls
+    store.Reserve(account, epoch, C'_canonical, compute) where
+    compute produces the 166-byte response. Returns the response or
+    ErrVerify.
+
+  Verifier.Verify(scope, ctx, msg []byte) ([]byte, uint16, error)
+    Parses the 264-byte message, rejects identity U' or nym
+    (INV-MAC-1, INV-NYM-3), recomputes Z from its key set
+    (INV-MAC-2), verifies the proof against (scope, ctx, msg), and
+    returns the canonical 33-byte pseudonym and the epoch it verified
+    under. The application then atomically inserts the pseudonym
+    into its scope-specific uniqueness store (INV-POL-2); the library
+    does no pseudonym bookkeeping.
+
+  Neither operation takes a parameter argument (INV-PAR-5): the key
+  set and epoch are bound at construction. No message carries a
+  parameter, epoch, or key-identifier field.
+
+  Verifier.AcceptPrevious allows accepting the previous epoch during
+  a grace window (INV-EPO-6, INV-PAR-7): at most one previous key set
+  may be accepted. Verify tries the current epoch first, then the
+  previous; the returned epoch tells the application which epoch the
+  message came from.
+
+4.4 Errors
+
+Every refusal in the API is ErrVerify (INV-API-2). Causes are never
+distinguished. Reasons exist only for local debugging; the exported
+functions do not expose them.
+
+4.5 Rotation
+
+A server holds one active and at most one retired key set
+(INV-KEY-3, INV-PAR-7). When the epoch changes, the application
+builds a new Issuer and a new Verifier for the new epoch; during the
+grace window the new Verifier also accepts the previous epoch via
+AcceptPrevious.
+
+4.6 Example
+
+  // Server setup
+  ks, _ := anoncreds.GenerateKeySet()
+  p0, _ := ks.Params(0)
+  encoded := p0.Encode()  // 72 bytes, send to the client
+
+  // Client
+  fp := p0.Fingerprint()  // received out of band
+  pins, _ := anoncreds.NewPins(fp)
+  p, _ := anoncreds.LoadParams(encoded, pins)
+  req, state, _ := anoncreds.IssueRequest(p)
+
+  // Server
+  issuer, _ := anoncreds.NewIssuer(ks, 0, myStore{})
+  resp, _ := issuer.Issue(account, req)
+
+  // Client
+  cred, _ := anoncreds.Unblind(p, state, resp)
+  msg, _ := anoncreds.Register(p, cred, []byte("scope"), []byte("ctx"))
+
+  // Server
+  verifier, _ := anoncreds.NewVerifier(ks, 0)
+  nym, epoch, _ := verifier.Verify([]byte("scope"), []byte("ctx"), msg)
+  // application atomically claims nym in its store
