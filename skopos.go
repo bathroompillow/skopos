@@ -1,13 +1,14 @@
 // File: skopos.go
 
-// Package skopos is the public API of the scope-exclusive
-// pseudonym library (SPEC 4).
+// Package skopos implements keyed-verification anonymous credentials
+// with scope-exclusive pseudonyms: one pseudonym per secret per scope,
+// verified against issued credentials without revealing the account.
 //
-// No exported function accepts or returns a raw element or scalar
-// (INV-API-1). Every refusal is ErrVerify (INV-API-2). No package-
-// level mutable state exists (INV-API-3). No exported function takes
-// a randomness argument (INV-RNG-3); the exported functions use
-// crypto/rand.Reader internally.
+// A holder proves to the server that a scope pseudonym derives from a
+// credential the server issued, without revealing which account; the
+// same secret and scope always give the same pseudonym, and different
+// scopes are unlinkable.
+
 package skopos
 
 import (
