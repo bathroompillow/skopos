@@ -60,6 +60,7 @@ if [ "$SKIP_FUZZ" != 1 ]; then
         "internal/group FuzzScalarArithmetic" \
         "internal/h2c FuzzHashToCurveP256" \
         "internal/sponge FuzzAbsorbSplitAndSqueezeChunks"
+	". FuzzParseAssumptions" \
     do
         pkg="${target% *}"
         fuzz="${target#* }"
