@@ -3,7 +3,10 @@
 Anonymous, scope-exclusive pseudonyms for joining a group, issued
 against an account without the server learning which account.
 
-Status: specification phase. No code yet.
+Status: implementation in progress. Internal packages exist for
+group, hash-to-curve, parameters, sponge, transcript, proofs and
+suite constants; the issuance and registration flows and the public
+API are not yet written.
 
 What it is for:
 
@@ -84,15 +87,15 @@ Documents (read in this order):
 - docs/REFERENCES.txt    sources, and exactly what was read
 - testdata/ref/          independent Python reference and vector checks
 
-Toolchain (planned):
+Toolchain:
 
 - Group: P-256 through filippo.io/nistec (points) and filippo.io/bigmod
-  (scalars); both still to be read at source level.
+  (scalars); source and constant-time review still open (AS-7).
 - Proofs: the CFRG sigma-protocols draft, suite
-  sigma-proofs_Shake128_P256.
+  sigma-proofs_Shake128_P256, in internal/proof.
 - Hashing: the standard library's crypto/sha3 (SHAKE128) for the
-  Fiat-Shamir duplex sponge, SHA-256 inside the RFC 9380 hash-to-curve
-  suite. Hash to curve itself is still to be decided.
+  Fiat-Shamir duplex sponge; RFC 9380's P256_XMD:SHA-256_SSWU_RO_ in
+  internal/h2c.
 
 Checks (run from the repository root):
 
