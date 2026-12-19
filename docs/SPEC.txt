@@ -139,15 +139,35 @@ learns nothing about another epoch. The cost is that a pseudonym ban
 does not outlive its epoch (THREAT_MODEL section 6).
 
 2.9 Open points in this construction:
-  - Re-check every equation, the issuance proofs and the k = 0 case
-    against the revised paper and the CCS 2025 text.
-  - Read [ORRU] section 8.3 (pseudonyms) for what is proven about
-    the pseudonym extension and under what assumptions.
+  - Re-check every equation against the latest revision of [ORRU]
+    (2026-03-27) and the CCS 2025 text. The 2025-02-24 revision
+    fixes a bug in the unforgeability of muCMZ with a message = 0;
+    this construction excludes k = 0 at every layer (INV-MAC-4,
+    INV-NYM-3, ClientRequest, ClientRegister, ServerVerify), so the
+    fix does not change the construction.
+  - [ORRU] section 8.3 defines keyed-verification pseudonym systems
+    and the compiler cNYM[KVAC, PRF]. Theorem 8.9 gives unlinkability
+    <= 2(Adv_KVAC^anon + Adv_PRF^prnd) and unforgeability bounded by
+    q*(Adv^ext + Adv^anon + Adv^pred) + q^2/|M|. Section 8.3.4
+    instantiates the NPR PRF nym = k*H(scp); this is our nym = k*T.
+    Remark 8.10's alternative (a registration identity nym_0 sent at
+    issuance) is NOT used: it would give the issuer a linkable value
+    at issuance. Unlinkability is computational (the PRF term); the
+    epoch argument (AS-16) is not in the paper.
   - Read [OIP], which upgrades muCMZ issuance to a concurrently
     secure blind signature by changing issuance only. Our one-round
     issuance may need that change.
   - Adopt the exact proof encoding of the CFRG sigma-protocol and
     Fiat-Shamir drafts, or justify our own (D6).
+  - [ORRU]'s extractability proof assumes a proof system from which
+    a candidate instance can be recovered (the reduction lacks sk
+    and cannot compute Z). Whether the compact flavor satisfies this
+    is open; the batchable flavor does, since A_i is sent. Ask the
+    author before relying on Theorem 8.9 for G1.
+  - Concurrent issuance: [OIP] (CRYPTO 2024) upgrades KVAC issuance
+    to concurrently secure blind signatures; whether this
+    construction's one-round issuance is concurrently secure, or
+    needs that transformation, is open. Ask the author.
 
 
 2.10 The relations in the CFRG notation (draft-irtf-cfrg-sigma-
