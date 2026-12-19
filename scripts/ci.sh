@@ -66,4 +66,9 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 ./ FuzzParseAssumptions
 TARGETS
 fi
+
+say "cbom"
+python3 scripts/gen_cbom.py --check
+python3 scripts/validate_cbom.py
+
 say "OK"
