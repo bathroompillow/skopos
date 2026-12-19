@@ -1,0 +1,569 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "anoncreds/scripts/gen_cbom.py"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "anoncreds"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-1",
+      "name": "dl-ddh-p256",
+      "description": "Discrete logarithm and decisional Diffie-Hellman are hard in the P-256 group.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "P-256",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-1"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "assumption"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "broken"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-06-30"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-2",
+      "name": "mac-agm-3dl",
+      "description": "The keyed-verification MAC is unforgeable in the algebraic group model under the 3-DL assumption.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-2"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "idealised-model"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "broken"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-3",
+      "name": "fs-sponge-ro",
+      "description": "Fiat-Shamir challenges from the SHAKE128 duplex sponge behave as a random oracle, and the proofs are simulation-extractable.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "xof"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-3"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "idealised-model"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-4",
+      "name": "h2c-ro",
+      "description": "Hash-to-curve for P-256 (an RFC 9380 suite using SHA-256) behaves as a random oracle, so nobody knows a discrete-log relation between H, the pseudonym bases and G.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-4"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "idealised-model"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-5",
+      "name": "keccak-sha2",
+      "description": "SHAKE128 and SHA-256 have no structural weakness at the security level claimed for suite 1.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-5"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "assumption"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-06-30"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-6",
+      "name": "os-rng",
+      "description": "The operating-system random source is correct and its failure is reported.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-6"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "assumption"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-06-30"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-7",
+      "name": "constant-time-group",
+      "description": "P-256 point arithmetic (filippo.io/nistec) and scalar arithmetic (filippo.io/bigmod) are constant-time, and the point arithmetic is complete, including on the server's verification path.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-7"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "implementation"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "not-applicable"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-01-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-8",
+      "name": "pedersen-hiding",
+      "description": "The issuance request C' = k*X1 + s*G is uniformly distributed for any k, because s is uniform.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-8"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-06-30"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-9",
+      "name": "registration-proof-zk",
+      "description": "The registration proof does not leak its witness (k, r1, r') beyond its statement, that is, it is zero-knowledge. For an unbounded verifier this cannot hide k, which the pseudonym determines, so the claim is computational. The standard random-oracle result is cited in [FS] 8.4.2 and has not been verified here.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-9"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "conjecture"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "conjecture"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "conjecture"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-10",
+      "name": "nym-prf",
+      "description": "The pseudonym k*T is a pseudorandom function of the scope under DDH, with T from the random oracle of AS-4.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-10"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "assumption"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "holds"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "broken"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-06-30"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-11",
+      "name": "h2c-implementation",
+      "description": "Our hash to curve for P-256 matches RFC 9380 (P256_XMD:SHA-256_SSWU_RO_) on all its published vectors, so nobody knows a discrete logarithm between G, H and points derived from scopes.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-11"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "implementation"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "not-applicable"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-12",
+      "name": "request-proof-wi",
+      "description": "The compact request proof for C' = k*X1 + s*G is perfectly witness-indistinguishable for any hash function: for two witnesses of the same statement a bijection of the prover's two nonces maps one proof distribution onto the other, because the first message and the challenge are unchanged. Derived in this project (a toy-group enumeration agrees); not reviewed.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-12"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-13",
+      "name": "issuance-registration-independence",
+      "description": "A registration message is a randomized function of k and fresh randomness only, and k is independent of the issuer's whole issuance view (AS-8, AS-12). U' reaches the registration only as r2*r*U' with r and r2 uniform and fresh, so the registration is statistically independent of the view, for an unbounded issuer and an adaptive u, if the holders share the issuer parameters (AS-14). Derived in this project and checked by exact enumeration in a toy group; not reviewed, and not the claim of [ORRU].",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-13"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-14",
+      "name": "pin-commonality",
+      "description": "The honest holders of an anonymity set were configured with the same, authentic pins, and rotations are announced to all of them alike. The library enforces that pins are used (AS-15), not that they are common or authentic: no holder can check this alone, because its view is the same whether or not the others got the same pins.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-14"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "assumption"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "not-applicable"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-15",
+      "name": "pin-enforcement",
+      "description": "Every operation of the library uses only parameters whose canonical bytes hash to a configured pin, binds the fingerprint into every transcript, and carries no parameter field in any message. The fingerprint is a collision-resistant hash (AS-5).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-15"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "implementation"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "AS-16",
+      "name": "epoch-secret-independence",
+      "description": "The secrets of different epochs are sampled fresh and uniform, independently of each other, never derived from one another. Pseudonyms of different epochs are then independent for any adversary however powerful, and the issuance requests of different epochs are independent for the same reason as AS-8 (fresh blinding in each). Derived in this project; not reviewed.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "anoncreds:registry-id",
+          "value": "AS-16"
+        },
+        {
+          "name": "anoncreds:kind",
+          "value": "unconditional"
+        },
+        {
+          "name": "anoncreds:classical",
+          "value": "unreviewed"
+        },
+        {
+          "name": "anoncreds:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "anoncreds:review-by",
+          "value": "2027-03-31"
+        }
+      ]
+    }
+  ]
+}
