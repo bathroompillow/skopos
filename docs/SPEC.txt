@@ -556,7 +556,8 @@ Every verification failure returns one undifferentiated error
   Issuer
     The server's issuing side, bound to one key set, one epoch, one
     IssuanceStore.
-    NewIssuer(ks *KeySet, epoch uint16, store IssuanceStore) (*Issuer, error)
+    NewIssuer(ks *KeySet, epoch uint16,
+        store IssuanceStore) (*Issuer, error)
     Issue(account, request []byte) ([]byte, error)
     NewIssuer refuses a nil store (INV-POL-1). An application that
     genuinely does not want the one-credential-per-account policy
@@ -581,12 +582,14 @@ Every verification failure returns one undifferentiated error
     Samples k fresh (INV-EPO-1), builds C' = k*X1 + s*G, and returns
     the 133-byte framed request (2.5, 3.3) and the state.
 
-  Unblind(p *Params, st *IssuanceState, resp []byte) (*Credential, error)
+  Unblind(p *Params, st *IssuanceState,
+      resp []byte) (*Credential, error)
     Parses the 166-byte response, refuses U' = identity (INV-ISS-3),
     verifies the response proof, unblinds to a Credential bound to
     p.Fingerprint().
 
-  Register(p *Params, cred *Credential, scope, ctx []byte) ([]byte, error)
+  Register(p *Params, cred *Credential,
+      scope, ctx []byte) ([]byte, error)
     Builds the 264-byte registration message (2.6). Refuses an empty
     scope (INV-NYM-5) or context (INV-CTX-2). Refuses a Credential
     whose fingerprint does not match p.Fingerprint() (INV-PAR-4).

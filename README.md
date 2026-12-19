@@ -108,10 +108,12 @@ Checks (run from the repository root):
 
 - sh scripts/ci.sh                the CI matrix: vet, gofmt, go test,
                                   -tags purego, -race, the Python
-                                  reference, registry freshness, short fuzz
+                                  reference, registry freshness,
+                                  short fuzz
 - SKIP_RACE=1 SKIP_FUZZ=1 sh scripts/ci.sh
                                   on a sandbox without TSan or -fuzz
-- python3 testdata/ref/check.py   independent reference and vector checks
+- python3 testdata/ref/check.py   independent reference and vector
+                                  checks
 - python3 scripts/check_registry.py
                                   registry freshness (INV-AST-3)
 
