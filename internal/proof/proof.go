@@ -123,7 +123,7 @@ func Prove(rel *Relation, w []group.Scalar, t *transcript.Transcript, rng io.Rea
 	r := make([]group.Scalar, rel.NumWitnesses)
 	for i := range r {
 		var err error
-		r[i], err = group.RandomNonzeroScalar(rng)
+		r[i], err = group.RandomScalar(rng)
 		if err != nil {
 			return nil, err
 		}
