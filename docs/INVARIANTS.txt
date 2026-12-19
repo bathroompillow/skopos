@@ -41,9 +41,12 @@ INV-ENC-3  Each value has exactly one accepted encoding: exact
            Test: short, long, trailing-byte and out-of-range inputs
            are rejected; encode(decode(x)) == x for accepted x.
 
-INV-ENC-4  Every top-level message carries a type tag, the suite ID
-           and a version, checked on decode, so one kind of message
-           cannot be parsed as another.
+INV-ENC-4  Every top-level message carries a 4-byte header: a type
+           tag (1 byte), the suite ID (1 byte) and a version
+           (2 bytes, big-endian), checked on decode, so one kind of
+           message cannot be parsed as another. Type tags: 0x20
+           issuance request, 0x21 issuance response, 0x22
+           registration.
 
 INV-ENC-5  Input length is checked before parsing or allocation. No
            length read from input sizes an allocation beyond a fixed
@@ -320,7 +323,9 @@ NYM -- PSEUDONYMS
 
 INV-NYM-1  nym = k * HashToGroup(scope) with a fixed domain-
            separation tag. The scope is an arbitrary byte string
-           encoded injectively (length-prefixed).
+           passed as the message to HashToGroup; RFC 9380's XMD is
+           injective in the message for a fixed DST and output
+           length, so no explicit length prefix is added.
 INV-NYM-2  The same proof shows the pseudonym uses the same k that
            the credential was issued on. A pseudonym not tied to the
            credentialed k is never accepted.
