@@ -63,7 +63,7 @@ internal/group FuzzScalarFromBytes
 internal/group FuzzScalarArithmetic
 internal/h2c FuzzHashToCurveP256
 internal/sponge FuzzAbsorbSplitAndSqueezeChunks
-. FuzzParseAssumptions
+./ FuzzParseAssumptions
 TARGETS
 fi
 say "OK"
