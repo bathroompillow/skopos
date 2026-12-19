@@ -3,7 +3,11 @@ package suite
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/bathroompillow/anoncreds/internal/group"
@@ -214,5 +218,169 @@ func TestINV_NYM_5_EmptyScopeRefused(t *testing.T) {
 func TestINV_CTX_4_TagsDiffer(t *testing.T) {
 	if HTag == PseudonymBaseTag {
 		t.Fatal("H and pseudonym-base tags are equal")
+	}
+}
+
+func TestINV_ISS_1_IssueResponse(t *testing.T) {
+	k, err := GenerateKeySet(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Params(k, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Build a valid C' = k·X1 + s·G directly.
+	secret, err := group.RandomNonzeroScalar(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := group.RandomNonzeroScalar(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Cp := k.X1().ScalarMult(secret).Add(group.Generator().ScalarMult(s))
+	u, err := group.RandomNonzeroScalar(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Up, Vp, _, err := k.IssueResponse(p, Cp, u, rand.Reader)
+	if err != nil {
+		t.Fatalf("IssueResponse: %v", err)
+	}
+	if Up.IsIdentity() || Vp.IsIdentity() {
+		t.Fatal("identity output")
+	}
+	// V' = x0·U' + u·C' should satisfy V' - s·U' = (x0 + x1·secret)·U'.
+	// We cannot reach s here, but we can check the pairing: for any
+	// scalar t, (x0 + x1·secret)·t·U' should equal t·(V' - s·U')
+	// — we don't have s, so check via the credential verification on a
+	// synthetic credential (blind = 1, no unblinding).
+	if !k.VerifyCredential(secret, Up, Vp.Sub(Up.ScalarMult(s))) {
+		t.Fatal("issue-response pairing failed")
+	}
+}
+
+func TestINV_ISS_6_FreshU(t *testing.T) {
+	k, err := GenerateKeySet(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Params(k, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret, err := group.RandomNonzeroScalar(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := group.RandomNonzeroScalar(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Cp := k.X1().ScalarMult(secret).Add(group.Generator().ScalarMult(s))
+	u1, _ := group.RandomNonzeroScalar(rand.Reader)
+	u2, _ := group.RandomNonzeroScalar(rand.Reader)
+	Up1, _, _, err := k.IssueResponse(p, Cp, u1, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Up2, _, _, err := k.IssueResponse(p, Cp, u2, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Up1.Equal(Up2) {
+		t.Fatal("two issuances share U'")
+	}
+}
+
+func TestINV_ISS_2_IssueResponseRejectsIdentity(t *testing.T) {
+	k, err := GenerateKeySet(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Params(k, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := group.RandomNonzeroScalar(rand.Reader)
+	if _, _, _, err := k.IssueResponse(p, group.Identity(), u, rand.Reader); err == nil {
+		t.Fatal("identity Cp accepted")
+	}
+	if _, _, _, err := k.IssueResponse(p, k.X1(), group.Scalar{}, rand.Reader); err == nil {
+		t.Fatal("zero u accepted")
+	}
+}
+
+func TestINV_TST_4_PseudonymBaseVectors(t *testing.T) {
+	path := filepath.Join("..", "..", "testdata", "vectors", "sigma_relations.txt")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	var records []map[string]string
+	cur := map[string]string{}
+	flush := func() {
+		if len(cur) > 0 {
+			records = append(records, cur)
+			cur = map[string]string{}
+		}
+	}
+	for _, raw := range strings.Split(string(data), "\n") {
+		line := strings.TrimRight(raw, "\r")
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.TrimSpace(line) == "" {
+			flush()
+			continue
+		}
+		if k, v, ok := strings.Cut(line, "="); ok {
+			cur[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		}
+	}
+	flush()
+
+	found := 0
+	for _, v := range records {
+		if v["Relation"] != "pseudonym-base" {
+			continue
+		}
+		found++
+		id := v["Id"]
+		var scope []byte
+		if v["Scope"] != "" {
+			scope, err = hex.DecodeString(v["Scope"])
+			if err != nil {
+				t.Fatalf("%s: bad hex scope: %v", id, err)
+			}
+		}
+		got, err := PseudonymBase(scope)
+		switch v["Verdict"] {
+		case "accept":
+			if err != nil {
+				t.Fatalf("%s: PseudonymBase: %v", id, err)
+			}
+			wantBytes, err := hex.DecodeString(v["T"])
+			if err != nil {
+				t.Fatalf("%s: bad hex T: %v", id, err)
+			}
+			want, err := group.PointFromBytes(wantBytes)
+			if err != nil {
+				t.Fatalf("%s: T: %v", id, err)
+			}
+			if !got.Equal(want) {
+				t.Fatalf("%s: PseudonymBase does not match reference", id)
+			}
+		case "reject":
+			if err == nil {
+				t.Fatalf("%s: PseudonymBase accepted, want reject", id)
+			}
+		default:
+			t.Fatalf("%s: unknown Verdict %q", id, v["Verdict"])
+		}
+	}
+	if found != 2 {
+		t.Fatalf("expected 2 pseudonym-base records, found %d", found)
 	}
 }

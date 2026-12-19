@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/bathroompillow/anoncreds/internal/group"
+	"github.com/bathroompillow/anoncreds/internal/h2c"
 	"github.com/bathroompillow/anoncreds/internal/params"
-	"github.com/bathroompillow/anoncreds/internal/suite"
 	"github.com/bathroompillow/anoncreds/internal/transcript"
 )
 
@@ -47,16 +47,20 @@ func readSigmaVectors(t *testing.T, path string) []map[string]string {
 	return out
 }
 
-// vecH returns the suite's second generator H. The vectors were
-// generated with the same derivation, so suite.H is the single source
-// of truth for what H is; a divergence fails every accept vector.
+// vecH derives H from h2c directly, not via suite.H, so the proof tests
+// do not depend on internal/suite for the H derivation; a divergence
+// between this and suite.H would fail every accept vector.
 func vecH(t *testing.T) group.Point {
 	t.Helper()
-	h, err := suite.H()
+	pt, err := h2c.HashToCurveP256(nil, []byte("SEPKV-V01-PARAMS-H"))
 	if err != nil {
-		t.Fatalf("suite.H: %v", err)
+		t.Fatalf("hash_to_curve H: %v", err)
 	}
-	return h
+	p, err := group.PointFromH2C(pt)
+	if err != nil {
+		t.Fatalf("PointFromH2C H: %v", err)
+	}
+	return p
 }
 
 func parseCompressed(t *testing.T, hexStr string) group.Point {
@@ -85,31 +89,12 @@ func TestINV_TST_4_SigmaRelationsVectors(t *testing.T) {
 	for _, v := range vecs {
 		v := v
 		id := v["Id"]
+		if v["Relation"] == "pseudonym-base" {
+			continue // covered by suite_test.go
+		}
 		t.Run(id, func(t *testing.T) {
 			if id == "" {
 				t.Fatal("vector has no Id")
-			}
-			// pseudonym-base records carry no params (no Epoch, X0, X1):
-			// dispatch on Relation before parsing them.
-			if v["Relation"] == "pseudonym-base" {
-				got, err := suite.PseudonymBase(mustHex(t, v["Scope"]))
-				switch v["Verdict"] {
-				case "accept":
-					if err != nil {
-						t.Fatalf("PseudonymBase: %v", err)
-					}
-					want := parseCompressed(t, v["T"])
-					if !got.Equal(want) {
-						t.Fatal("PseudonymBase mismatch")
-					}
-				case "reject":
-					if err == nil {
-						t.Fatal("PseudonymBase accepted, want reject")
-					}
-				default:
-					t.Fatalf("unknown Verdict %q", v["Verdict"])
-				}
-				return
 			}
 			epoch, err := strconv.ParseUint(v["Epoch"], 10, 16)
 			if err != nil {

@@ -22,6 +22,7 @@ import (
 	"github.com/bathroompillow/anoncreds/internal/group"
 	"github.com/bathroompillow/anoncreds/internal/h2c"
 	"github.com/bathroompillow/anoncreds/internal/params"
+	"github.com/bathroompillow/anoncreds/internal/proof"
 )
 
 // HTag is the hash-to-curve domain-separation tag for H (INV-GEN-1).
@@ -168,6 +169,45 @@ func Params(k *KeySet, epoch uint16) (*params.Params, error) {
 		return nil, ErrKey
 	}
 	return params.Generate(epoch, k.p0, k.p1)
+}
+
+// IssueResponse computes the server side of one issuance round given a
+// validated C' and a fresh u (INV-ISS-1, INV-ISS-2): U' = u*G,
+// V' = x0*U' + u*C', and the response proof PK{(x0, u)} (SPEC 2.5).
+// r is used only for the proof's nonces; u is sampled by the caller
+// (ServerResponse), not here, so two calls with different r give
+// different U' (INV-ISS-6).
+func (k *KeySet) IssueResponse(p *params.Params, Cp group.Point, u group.Scalar, r io.Reader) (Up, Vp group.Point, pr *proof.Proof, err error) {
+	if !p.Valid() || u.IsZero() || Cp.IsIdentity() {
+		return group.Point{}, group.Point{}, nil, ErrKey
+	}
+	h, err := H()
+	if err != nil {
+		return group.Point{}, group.Point{}, nil, ErrKey
+	}
+	Up = group.Generator().ScalarMult(u)
+	Vp = Up.ScalarMult(k.x0).Add(Cp.ScalarMult(u))
+	rel := proof.IssuanceResponseRelation(h, k.p0, Up, Vp, Cp)
+	tr, err := proof.IssuanceResponseTranscript(p, Up, Vp, Cp)
+	if err != nil {
+		return group.Point{}, group.Point{}, nil, ErrKey
+	}
+	pr, err = proof.Prove(rel, []group.Scalar{k.x0, u}, tr, r)
+	if err != nil {
+		return group.Point{}, group.Point{}, nil, ErrKey
+	}
+	return Up, Vp, pr, nil
+}
+
+// VerifyCredential checks whether V = (x0 + x1*k)*U (SPEC 2.4).
+// Used by the tests of the issuance flow, and by the registration
+// flow's tests later.
+func (k *KeySet) VerifyCredential(secret group.Scalar, U, V group.Point) bool {
+	if secret.IsZero() || U.IsIdentity() || V.IsIdentity() {
+		return false
+	}
+	want := U.ScalarMult(k.x0.Add(k.x1.Mul(secret)))
+	return V.Equal(want)
 }
 
 // KeyRing bounds the server to one active and at most one retired key
