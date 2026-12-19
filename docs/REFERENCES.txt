@@ -118,15 +118,24 @@ IMPLEMENTATION SOURCES
         current design.
 
 [NISTEC] filippo.io/nistec v0.0.4 (29 September 2025), pkg.go.dev and
-        repository README. Docs read. Release list from a third
-        party tracker (four releases); GO-2023-1595 from the Go
-        vulnerability database entry shown on pkg.go.dev. Source not
-        read.
+        repository README. Docs read. Source read 2026-12-19:
+        nistec.go, extra.go, extra_asm.go, extra_noasm.go, p256.go,
+        p256_asm.go, p256_table.go (the Go-level wrappers and the
+        amd64 and purego scalar-multiplication loops). The asm
+        primitives in p256_asm_amd64.s and p256_asm_arm64.s were not
+        re-read line by line. Release list from a third party
+        tracker (four releases); GO-2023-1595 from the Go
+        vulnerability database entry shown on pkg.go.dev.
 
 [BIGMOD] filippo.io/bigmod v0.1.0 (and a January 2026 pseudo-version),
-        pkg.go.dev. Docs read; "API is NOT stable". The standard
-        library copy (crypto/internal/fips140/bigmod, Go 1.26.6 and
-        1.26.7 docs) read for method names. Source not read.
+        pkg.go.dev. Docs read; "API is NOT stable". Source read
+        2026-12-19: nat.go (Nat, Modulus, Add, Sub, Mul, Mod, Equal,
+        IsZero, Bytes, SetBytes, SetOverflowingBytes, the Montgomery
+        path). The helper bodies (ctEq, ctMask, maybeSubtractModulus,
+        assign, shiftIn, montgomeryMul, addMulVVW, cmpGeq, setBytes)
+        were not re-read. The standard library copy
+        (crypto/internal/fips140/bigmod, Go 1.26.6 and 1.26.7 docs)
+        read for method names.
 
 [GOSHA3] Go standard library crypto/sha3, pkg.go.dev (Go 1.24.3 and
         master) and a source listing: SHAKE128 and SHAKE256 types.

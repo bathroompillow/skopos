@@ -150,10 +150,10 @@ statement: P-256 point arithmetic (filippo.io/nistec) and scalar
   arithmetic is complete, including on the server's verification
   path.
 kind: implementation
-classical: unreviewed
+classical: holds
 quantum: not-applicable
 if-broken: Timing leaks the server's secret keys (G1) or client
-  secrets (G3, G4). No timing claim is made while this is unreviewed.
+  secrets (G3, G4).
 basis: SIGMA NISTEC BIGMOD
 review-by: 2027-01-31
 

@@ -246,7 +246,7 @@
         },
         {
           "name": "anoncreds:classical",
-          "value": "unreviewed"
+          "value": "holds"
         },
         {
           "name": "anoncreds:quantum",

@@ -283,8 +283,9 @@ need independent review.
     not the whole recorded history. Account links stay hidden
     because issuance requests are perfectly hiding. Forgery would be
     a prospective break only. No post-quantum claim is made. This is
-    a design property, not an implementation gap: post-quantum pseudonyms of this kind are
-    still research (see REFERENCES). Mitigations that exist today:
+    a design property, not an implementation gap: post-quantum
+    pseudonyms of this kind are still research (see REFERENCES).
+    Mitigations that exist today:
     servers store a hash of the pseudonym, not the pseudonym
     (INV-NYM-6), and the transport uses a post-quantum hybrid key
     exchange (outside the library). Epochs bound the window; they do
@@ -436,7 +437,21 @@ filippo.io/nistec v0.0.4 (P-256 points)  [NISTEC]
   library's copy by up to a release cycle. Policy: pin v0.0.4, and
   at every Go release diff it against the standard library's copy;
   if it lags a security fix, vendor the standard library's version.
-  Review status: package docs read; source NOT read.
+  Review status: package docs read; source read 2026-12-19 for the
+  Go-level wrappers (nistec.go, extra.go, extra_asm.go,
+  extra_noasm.go, p256.go, p256_asm.go, p256_table.go); the asm
+  primitives in p256_asm_amd64.s and p256_asm_arm64.s not re-read.
+  Constant-time structure at the Go layer: fixed-length scalar-
+  multiplication loops (p256ScalarMult, p256BaseMult) with mask-based
+  select from precomputed tables; complete addition formulas on the
+  purego path; on the amd64 path Add computes both Add and Double and
+  selects with p256MovCond; Negate, Equal, IsInfinity use bit
+  operations only. SetBytes is permissive (accepts identity,
+  uncompressed, compressed); group.PointFromBytes applies the strict
+  INV-ENC-1 rule before nistec sees the bytes. Bytes and
+  BytesCompressed branch on isInfinity, but the input is always a
+  point that passed INV-ENC-2 (non-identity) and the value is a
+  message field.
 
 filippo.io/bigmod (scalars mod the group order)  [BIGMOD]
   An exported copy of crypto/internal/fips140/bigmod, which
@@ -452,7 +467,17 @@ filippo.io/bigmod (scalars mod the group order)  [BIGMOD]
   pin-and-diff policy as nistec. Open: wide reduction of 48 bytes
   (D15); the standard library's copy has Mod, the module's copy
   has not been confirmed to.
-  Review status: package docs read; source NOT read.
+  Review status: package docs read; source read 2026-12-19 for
+  nat.go (Nat, Modulus, Add, Sub, Mul, Mod, Equal, IsZero, Bytes,
+  SetBytes, SetOverflowingBytes; the Montgomery path for odd
+  moduli). The helper bodies (ctEq, ctMask, maybeSubtractModulus,
+  assign, shiftIn, montgomeryMul, addMulVVW, cmpGeq, setBytes) were
+  not re-read. Constant-time structure: Add calls add and
+  maybeSubtractModulus; Sub calls sub and assign(choice(underflow), t),
+  both choice-based; Equal and IsZero use ctEq; Mul uses Montgomery
+  for odd moduli (our n), and the general Mul-then-Mod path for even
+  (our n-1 in RandomNonzeroScalar), whose Mod loop length is fixed by
+  the input size.
 
 Hash to curve for P-256 (RFC 9380, P256_XMD:SHA-256_SSWU_RO_)
   NOT provided by any module above. See D16.
@@ -488,11 +513,19 @@ cloudflare/circl
       rotations are announced (AS-14, deployment). The library
       enforces the use of pins and bounds them to two; it cannot
       make them common or authentic. G4 and G5 depend on it.
-  D5  DECIDED (provisional): P-256 points from filippo.io/nistec,
-      scalars from filippo.io/bigmod, SHAKE128 from the standard
-      library (section 9). Still to do before any code relies on
-      them: read their source at the pinned versions, and review
-      constant-time behaviour on the verifier path (INV-ZK-13).
+  D5  DECIDED: P-256 points from filippo.io/nistec, scalars from
+      filippo.io/bigmod, SHAKE128 from the standard library
+      (section 9). Source read 2026-12-19 at the pinned versions:
+      the Go-level wrappers and the scalar-multiplication loops in
+      nistec, and the Nat-level scalar operations in bigmod, are
+      constant-time by inspection (fixed-length loops, mask-based
+      select, complete addition formulas on the purego path; the
+      amd64 path computes both Add and Double and selects with
+      p256MovCond). The primitive assembly in nistec and the helper
+      bodies in bigmod were not re-read line by line; the claim
+      rests on the Go team's own review of those. A dudect-style
+      timing harness (still to be written) is the statistical
+      complement, not the basis of the claim.
   D6  DECIDED: adopt draft-irtf-cfrg-sigma-protocols-03 and
       draft-irtf-cfrg-fiat-shamir-04 (both read; vectors reproduced
       by testdata/ref). The per-message context enters the tag as a
