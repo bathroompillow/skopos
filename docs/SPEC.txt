@@ -138,6 +138,97 @@ adversary, THREAT_MODEL Q1) links the registrations of epoch e and
 learns nothing about another epoch. The cost is that a pseudonym ban
 does not outlive its epoch (THREAT_MODEL section 6).
 
+2.12 Registration independence (AS-13)
+
+Derived in this project; unreviewed. Backs AS-13 and G4.
+
+Notation. log_X(y) is the discrete log of y wrt base X, when it
+exists. F_q is the scalar field, G\{0} the group without identity.
+
+Fix the issuer's key (x0, x1). Let
+
+  view = (C', pi_req, U', V', pi_resp)
+
+be the issuer's view of the issuance round. Let
+
+  m = (nym, Ubar, CV, C1)
+
+be the four registration points, and pi_reg the registration proof.
+
+Claim. Given (x0, x1), the joint distribution of (m, pi_reg) in an
+honest execution does not depend on view.
+
+Proof.
+
+ 1. Given view, k is uniform over F_q*. The commitment
+    C' = k*X1 + s*G, with fresh uniform s, is perfectly hiding
+    (AS-8), so C' admits every k equally; pi_req is witness-
+    indistinguishable (AS-12), so it adds nothing. Given view and
+    k, s = log_G(C' - k*X1) is determined.
+
+ 2. Given view and k, let r be the issuance blinding (fresh uniform
+    over F_q*) and r2 the registration re-blind (fresh uniform
+    over F_q*). Set rho = r*r2, uniform over F_q*. Then
+
+      nym  = k*T
+      Ubar = rho*U'
+      CV   = rho*(V' - s*U') + r'*H
+      C1   = k*Ubar + r1*G
+
+    with r', r1 fresh uniform over F_q.
+
+ 3. Bijection. The map
+
+      (k, rho, r', r1) |-> (nym, Ubar, CV, C1)
+
+    is a bijection onto (G\{0})^2 x G^2: recover
+
+      k   = log_T(nym)
+      rho = log_U'(Ubar)
+      r'  = log_H(CV - rho*(V' - s*U'))
+      r1  = log_G(C1 - k*Ubar)
+
+    The preimage is uniform over F_q* x F_q* x F_q x F_q, so
+    (nym, Ubar, CV, C1) is uniform over (G\{0})^2 x G^2, a range
+    that depends on neither view nor (x0, x1).
+
+ 4. The proof adds nothing about view. Given (x0, x1) and m, the
+    witness (k, r1, r') and the statement elements T, Ubar, C1,
+    Z = x0*Ubar + x1*C1 - CV, nym are determined by discrete logs,
+    and the proof's nonces are fresh. Hence pi_reg is uniform over
+    its support given (x0, x1, m), independent of view.
+
+ 5. Conclusion. By 3 and 4, the distribution of (m, pi_reg) given
+    (x0, x1) does not depend on view. The argument holds for every
+    view, including one whose u depends on the client's request
+    (adaptive u), so it holds against an unbounded issuer.
+
+Caveats.
+
+ - The range in step 3 includes CV = 0 and C1 = 0 with probability
+   1/q each; the server rejects those (PointFromBytes rejects
+   identity). Conditioned on acceptance, the message is uniform
+   over (G\{0})^2 x (G\{0})^2, and the independence is unaffected.
+
+ - Freshness is load-bearing. If any of r, r2, r', r1, or the
+   proof nonces is reused, step 3's bijection breaks. This is what
+   INV-RNG-1 and INV-ZK-6 enforce.
+
+ - Dependencies. The argument rests on AS-8 (C' hiding), AS-12
+   (pi_req witness-indistinguishability), fresh client randomness,
+   and AS-14 (the holder shares the issuer's key). It does not rest
+   on [ORRU]'s statistical anonymity: that is a statement about k,
+   not about view, and it does not imply AS-13.
+
+Consistency with the reference. The exact enumeration in
+testdata/ref/independence.py agrees. In Z_11 with G=1, H=3,
+X0=4, X1=7, u=2, T=4, over C' = 3 and C' = 4, the support is
+12100 = 10^2 * 11^2 with 10 hits per bucket, and the histograms
+for the two views are equal. Controls that omit r and r2, or r',
+or r1, or s collapse the support (1210, 1100, 1100, 1210). The
+enumeration is a check, not a proof.
+
+
 2.9 Open points in this construction:
   - Re-check every equation against the latest revision of [ORRU]
     (2026-03-27) and the CCS 2025 text. The 2025-02-24 revision
@@ -147,13 +238,22 @@ does not outlive its epoch (THREAT_MODEL section 6).
     fix does not change the construction.
   - [ORRU] section 8.3 defines keyed-verification pseudonym systems
     and the compiler cNYM[KVAC, PRF]. Theorem 8.9 gives unlinkability
-    <= 2(Adv_KVAC^anon + Adv_PRF^prnd) and unforgeability bounded by
-    q*(Adv^ext + Adv^anon + Adv^pred) + q^2/|M|. Section 8.3.4
+    <= 2(Adv_KVAC^anon(lam,1) + Adv_PRF^prnd(lam)) and unforgeability
+    <= q*(Adv^ext + Adv^anon + Adv^prnd) + q^2/|M|. Section 8.3.4
     instantiates the NPR PRF nym = k*H(scp); this is our nym = k*T.
     Remark 8.10's alternative (a registration identity nym_0 sent at
     issuance) is NOT used: it would give the issuer a linkable value
     at issuance. Unlinkability is computational (the PRF term); the
     epoch argument (AS-16) is not in the paper.
+  - [ORRU]'s extractability proof assumes the reduction can recover a
+    candidate instance from the proof. Section 5.3 (also 6.3, 6.4)
+    says this is "trivially satisfied for Schnorr proofs, where it
+    is possible to recover the statement from the actual proof by
+    looking at the trace of random oracle queries." For this
+    construction the statement element Z is absorbed into the
+    challenge (RegistrationTranscript absorbs T, Ubar, C1, Z, nym
+    before the prover's first-move values), so the RO trace contains
+    Z. Both compact and batchable flavors satisfy the assumption.
   - Read [OIP], which upgrades muCMZ issuance to a concurrently
     secure blind signature by changing issuance only. Our one-round
     issuance may need that change.
@@ -377,3 +477,4 @@ migration opens a window in which banned clients could reroll. That
 migration must be designed (D8) before any second suite exists. With
 epochs (2.11) a new suite can start at an epoch boundary, where
 pseudonym bans end anyway, so the reroll window adds nothing for them.
+
