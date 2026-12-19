@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("id: AS-0\nname:0\nstatement:\nkind: idealised-model\nclassical: holds\nquantum: unknown\nif-broken:\nbasis:0\nreview-by: 0000-01-01")
