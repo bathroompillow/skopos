@@ -4,9 +4,12 @@ Anonymous, scope-exclusive pseudonyms for joining a group, issued
 against an account without the server learning which account.
 
 Status: implementation in progress. Internal packages exist for
-group, hash-to-curve, parameters, sponge, transcript, proofs and
-suite constants; the issuance and registration flows and the public
-API are not yet written.
+group, hash-to-curve, parameters, sponge, transcript, proofs, suite,
+wire, issuance and registration; the public anoncreds package
+implements SPEC 4; the assumption registry is embedded (INV-AST-1).
+No release yet. Open items are in docs/INVARIANTS.txt and
+docs/THREAT_MODEL.txt section 10.
+
 
 What it is for:
 
@@ -86,22 +89,30 @@ Documents (read in this order):
 - docs/PARAMETERS.txt    canonical parameters and how they are pinned
 - docs/REFERENCES.txt    sources, and exactly what was read
 - testdata/ref/          independent Python reference and vector checks
+- testdata/vectors/      published-vector files shared by Python and Go
+- testdata/fuzz/         fuzz corpus and regression seeds
+- scripts/               CI and CBOM generators
 
 Toolchain:
 
 - Group: P-256 through filippo.io/nistec (points) and filippo.io/bigmod
-  (scalars); source and constant-time review still open (AS-7).
+  (scalars); the constant-time source review is still open (AS-7).
 - Proofs: the CFRG sigma-protocols draft, suite
   sigma-proofs_Shake128_P256, in internal/proof.
 - Hashing: the standard library's crypto/sha3 (SHAKE128) for the
-  Fiat-Shamir duplex sponge; RFC 9380's P256_XMD:SHA-256_SSWU_RO_ in
+  Fiat-Shamir duplex sponge; RFC 9380 P256_XMD:SHA-256_SSWU_RO_ in
   internal/h2c.
+
 
 Checks (run from the repository root):
 
+- sh scripts/ci.sh                the CI matrix: vet, gofmt, go test,
+                                  -tags purego, -race, the Python
+                                  reference, registry freshness, short fuzz
+- SKIP_RACE=1 SKIP_FUZZ=1 sh scripts/ci.sh
+                                  on a sandbox without TSan or -fuzz
 - python3 testdata/ref/check.py   independent reference and vector checks
-- go test ./...                   the Go tests, with the toolchain in go.mod
-- go test ./internal/sponge -run '^$' -fuzz FuzzAbsorbSplitAndSqueezeChunks
-                                  a fuzz run (add -fuzztime 30s)
+- python3 scripts/check_registry.py
+                                  registry freshness (INV-AST-3)
 
 License: Apache-2.0.
