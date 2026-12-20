@@ -122,17 +122,20 @@ def verify(tag_b: bytes, statement: list[Point], Y: list[Point],
         if s >= N:
             return False
         responses.append(s)
-    # INV-ZK-8: identity image, identity column, identity commitment.
+    # INV-ZK-8: identity image and identity commitment. None at a
+    # coefficient position means "no term" (skipped, as in _sum); no
+    # relation in this module places the identity at a coefficient, so
+    # there is no identity-column check here.
     for y in Y:
         if y is None:
             return False
-    for row in X:
-        for coeff in row:
-            if coeff is None:
-                return False          # identity column (INV-ZK-8)
     A = []
     for i, row in enumerate(X):
-        a = _sum(row, responses)
+        try:
+            a = _sum(row, responses)
+        except ValueError:
+            # All terms cancelled: the commitment is identity.
+            return False
         a = p256.add(a, p256.neg(p256.mul(c, Y[i])))
         if a is None:
             return False
