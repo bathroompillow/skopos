@@ -93,6 +93,11 @@ them. See docs/AI-USAGE.txt.
 - Bans that outlive an epoch. A pseudonym ban ends with its epoch.
 - Publicly verifiable credentials, multiple attributes, selective
   disclosure, revocation, or expiry.
+- Replay of a registration. A registration message is publicly
+  re-submittable and always verifies to the same pseudonym (the
+  pseudonym is the identity, so this is by design). An application
+  that needs freshness puts a fresh server-issued random value in the
+  context and consumes it on success (INV-CTX-3).
 
 ## Compared with what exists
 
@@ -215,6 +220,12 @@ is [filippo.io/nistec][NISTEC] and [filippo.io/bigmod][BIGMOD].
 - CI also runs govulncheck (reachable vulnerabilities in the stdlib and
   dependencies) and actionlint. Neither is a cryptographic audit; see
   docs/ASSUMPTIONS.txt for what is unreviewed.
+
+- A self-audit report lives at docs/AUDITS/2026-12-20-self-audit.md.
+  It is a self-audit, not an independent review: it records what was
+  read, what was run, and what was found, and is the kind of document
+  the registry expects. The `unreviewed` entries in
+  docs/ASSUMPTIONS.txt stand until an independent reader says otherwise.
 
 ## Releases
 
