@@ -64,6 +64,12 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 ./internal/h2c FuzzHashToCurveP256
 ./internal/sponge FuzzAbsorbSplitAndSqueezeChunks
 ./ FuzzParseAssumptions
+./ FuzzVerifierVerify
+./ FuzzIssuerIssue
+./ FuzzUnblind
+./ FuzzLoadCredential
+./ FuzzLoadKeySet
+./ FuzzLoadParams
 TARGETS
 fi
 
