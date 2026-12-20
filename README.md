@@ -229,9 +229,23 @@ is [filippo.io/nistec][NISTEC] and [filippo.io/bigmod][BIGMOD].
 
 ## Releases
 
-Releases are signed locally and verified against the signed tag and
-the tarball hash in its message. The release-signing identity is
-github.com/bathroompillow/identity.
+Releases are built and signed locally, not in CI. Each release
+directory holds the artifacts (source tarball, CBOM), a SHA256SUMS
+manifest, and the manifest's signatures under the release subkey,
+Ed25519 and ML-DSA-65, which the identity log
+(github.com/bathroompillow/identity) attests by two of its three
+roots. bpid-verify.sh in that repository checks the chain against
+the identity fingerprint; that fingerprint, obtained out of band,
+is the only fact a verifier must supply. MANUAL.md walks through
+the same checks with openssl and sha256sum.
+
+The git tag is signed with the git signing key and its message
+carries the tarball sha256. That says the commit is the author's,
+not that the release bytes are the identity's. Both are recorded.
+
+What the checks prove and do not prove is in the identity
+repository: the bytes are the ones signed, not that the release is
+free of bugs.
 
 ## License
 
