@@ -317,8 +317,12 @@ type Verifier struct {
 	hasPrev    bool
 }
 
-// NewVerifier builds a Verifier for the given key set and epoch.
-func NewVerifier(ks *KeySet, epoch uint16) (*Verifier, error) {
+// NewVerifier builds a Verifier for the given key set and epoch. If
+// previous is non-nil, the verifier also accepts the previous epoch
+// (epoch-1) during the application's grace window (INV-EPO-6,
+// INV-PAR-7). The verifier is immutable after construction; Verify is
+// safe for concurrent use.
+func NewVerifier(ks *KeySet, epoch uint16, previous *KeySet) (*Verifier, error) {
 	if ks == nil || ks.k == nil {
 		return nil, ErrVerify
 	}
@@ -326,25 +330,21 @@ func NewVerifier(ks *KeySet, epoch uint16) (*Verifier, error) {
 	if err != nil {
 		return nil, ErrVerify
 	}
-	return &Verifier{curKS: ks.k, curParams: p, curEpoch: epoch}, nil
-}
-
-// AcceptPrevious allows accepting the previous epoch during a grace
-// window (INV-EPO-6, INV-PAR-7): at most one previous key set may be
-// accepted. A second call is ErrVerify.
-func (v *Verifier) AcceptPrevious(ks *KeySet, epoch uint16) error {
-	if ks == nil || ks.k == nil || v.hasPrev {
-		return ErrVerify
+	v := &Verifier{curKS: ks.k, curParams: p, curEpoch: epoch}
+	if previous != nil {
+		if previous.k == nil || epoch == 0 {
+			return nil, ErrVerify
+		}
+		pp, err := suite.Params(previous.k, epoch-1)
+		if err != nil {
+			return nil, ErrVerify
+		}
+		v.prevKS = previous.k
+		v.prevParams = pp
+		v.prevEpoch = epoch - 1
+		v.hasPrev = true
 	}
-	p, err := suite.Params(ks.k, epoch)
-	if err != nil {
-		return ErrVerify
-	}
-	v.prevKS = ks.k
-	v.prevParams = p
-	v.prevEpoch = epoch
-	v.hasPrev = true
-	return nil
+	return v, nil
 }
 
 // Verify parses the 264-byte message, rejects identity U' or nym

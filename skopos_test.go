@@ -49,7 +49,7 @@ func TestINV_API_1_Signatures(t *testing.T) {
 	var _ func(*skopos.Params, *skopos.IssuanceState, []byte) (*skopos.Credential, error) = skopos.Unblind
 	var _ func(*skopos.Params, *skopos.Credential, []byte, []byte) ([]byte, error) = skopos.Register
 	var _ func(*skopos.KeySet, uint16, skopos.IssuanceStore) (*skopos.Issuer, error) = skopos.NewIssuer
-	var _ func(*skopos.KeySet, uint16) (*skopos.Verifier, error) = skopos.NewVerifier
+	var _ func(*skopos.KeySet, uint16, *skopos.KeySet) (*skopos.Verifier, error) = skopos.NewVerifier
 	var _ func(*skopos.Verifier, []byte, []byte, []byte) ([]byte, uint16, error) = (*skopos.Verifier).Verify
 }
 
@@ -102,7 +102,7 @@ func TestHappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	verifier, err := skopos.NewVerifier(ks, 0)
+	verifier, err := skopos.NewVerifier(ks, 0, nil)
 	if err != nil {
 		t.Fatalf("NewVerifier: %v", err)
 	}
@@ -177,8 +177,8 @@ func TestVerifierRotation(t *testing.T) {
 	cred, _ := skopos.Unblind(p, state, resp)
 	msg, _ := skopos.Register(p, cred, []byte("s"), []byte("c"))
 
-	v, _ := skopos.NewVerifier(ks, 1)
-	if err := v.AcceptPrevious(ks, 0); err != nil {
+	v, err := skopos.NewVerifier(ks, 1, ks) // current epoch 1, previous epoch 0
+	if err != nil {
 		t.Fatal(err)
 	}
 	nym, epoch, err := v.Verify([]byte("s"), []byte("c"), msg)
@@ -186,13 +186,18 @@ func TestVerifierRotation(t *testing.T) {
 		t.Fatalf("Verify: %v", err)
 	}
 	if epoch != 0 {
+		// verified under the previous epoch
 		t.Fatalf("epoch %d, want 0 (previous)", epoch)
+	}
+	if _, err := skopos.NewVerifier(ks, 0, ks); err == nil {
+		t.Fatal("previous set at epoch 0")
 	}
 	if len(nym) != 33 {
 		t.Fatal("bad nym length")
 	}
-	if err := v.AcceptPrevious(ks, 0); err == nil {
-		t.Fatal("second AcceptPrevious accepted")
+	// No previous key set at epoch 0 is refused.
+	if _, err := skopos.NewVerifier(ks, 0, ks); err == nil {
+		t.Fatal("previous set at epoch 0 accepted")
 	}
 }
 
@@ -288,7 +293,7 @@ func TestCredentialEncodeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	v, _ := skopos.NewVerifier(ks, 0)
+	v, _ := skopos.NewVerifier(ks, 0, nil)
 	if _, _, err := v.Verify([]byte("s"), []byte("c"), msg); err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
