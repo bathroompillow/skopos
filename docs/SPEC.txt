@@ -230,12 +230,13 @@ enumeration is a check, not a proof.
 
 
 2.9 Open points in this construction:
-  - Re-check every equation against the latest revision of [ORRU]
-    (2026-03-27) and the CCS 2025 text. The 2025-02-24 revision
-    fixes a bug in the unforgeability of muCMZ with a message = 0;
-    this construction excludes k = 0 at every layer (INV-MAC-4,
-    INV-NYM-3, ClientRequest, ClientRegister, ServerVerify), so the
-    fix does not change the construction.
+  - Checked 2026-12-19 against [ORRU] (2026-03-27 revision): the
+    equations match. The 2025-02-24 revision fixes a bug in the
+    unforgeability of muCMZ with a message = 0; this construction
+    excludes k = 0 at every layer (INV-MAC-4, INV-NYM-3,
+    ClientRequest, ClientRegister, ServerVerify), so the fix does not
+    change the construction. The CCS 2025 published text was not
+    separately read.
   - [ORRU] section 8.3 defines keyed-verification pseudonym systems
     and the compiler cNYM[KVAC, PRF]. Theorem 8.9 gives unlinkability
     <= 2(Adv_KVAC^anon(lam,1) + Adv_PRF^prnd(lam)) and unforgeability
@@ -451,12 +452,16 @@ not depend on any computational assumption for the data the protocol
 creates. The pseudonym itself is breakable, and epochs (2.11) bound the
 damage to one epoch's registrations.
 
-8.2 BanKey. A server needs the pseudonym only while verifying a
-registration. It stores BanKey(scope, nym), a domain-separated hash
-(INV-NYM-6), never the pseudonym. A stolen database read later with a
-quantum computer then gives no client secret. The wire still carries
-the pseudonym, so the transport must use a post-quantum hybrid key
-exchange. That is outside the library and is stated in the README.
+8.2 BanKey (planned; not in v0.1.0). A server needs the pseudonym
+only while verifying a registration. In v0.1.0 the server receives
+the canonical pseudonym and the application decides what to store.
+A future version will expose BanKey(scope, nym), a domain-separated
+hash of the suite ID, the scope and the canonical pseudonym
+(INV-NYM-6), so a server can store that instead of the pseudonym.
+A stolen database read later with a quantum computer then gives no
+client secret. The wire still carries the pseudonym, so the
+transport must use a post-quantum hybrid key exchange. That is
+outside the library and is stated in the README.
 
 8.3 Why there is no post-quantum suite yet. As reported in a NIST
 workshop talk of October 2026 (excerpt read), a post-quantum

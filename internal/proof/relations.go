@@ -1,9 +1,10 @@
 // File: internal/proof/relations.go
 
-// The three relations of SPEC 2.10 (provisional until re-checked against the
-// revised [ORRU] and CCS 2025 texts). Each builder returns the Relation and a
-// Transcript builder whose tag and statement absorption follow SPEC 3.2 and
-// the order recorded in the proof package doc.
+// The three relations of SPEC 2.10, checked on 2026-12-19 against [ORRU]
+// (2026-03-27 revision). The CCS 2025 published text was not separately
+// read. Each builder returns the Relation and a Transcript builder whose
+// tag and statement absorption follow SPEC 3.2 and the order recorded in the
+// proof package doc.
 
 package proof
 

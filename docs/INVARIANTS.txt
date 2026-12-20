@@ -339,12 +339,12 @@ INV-NYM-5  (Proposed.) The scope may not be empty, so a caller cannot
            get a single global pseudonym by accident. A caller that
            wants one passes an explicit constant scope.
 
-INV-NYM-6  (Proposed, D12.) The library exposes BanKey(scope, nym), a
-           domain-separated hash of the suite ID, the scope and the
-           canonical pseudonym. Applications store BanKey only and
-           never the pseudonym, so a stolen database read later by a
-           quantum attacker does not reveal client secrets. The
-           documentation says so.
+INV-NYM-6  (Planned, not in v0.1.0; D12.) The library will expose
+           BanKey(scope, nym), a domain-separated hash of the suite
+           ID, the scope and the canonical pseudonym. Applications
+           store BanKey only and never the pseudonym, so a stolen
+           database read later by a quantum attacker does not reveal
+           client secrets. The documentation will say so.
 
 
 CTX -- CONTEXT BINDING
