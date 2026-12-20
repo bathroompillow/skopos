@@ -62,6 +62,16 @@ Stopping a banned holder from getting a new secret is the issuer's
 policy of one credential per account, which the cryptography does
 not enforce. Registration is a single unauthenticated message.
 
+## AI usage
+
+Developed with an AI assistant (Claude), which wrote code,
+documentation, tests and the self-audit report; the author decided
+the design, ran the checks, and signed the commits and tags. No AI is
+an author of record or a signer. An AI self-audit is not an
+independent review; the unreviewed entries in docs/ASSUMPTIONS.txt
+stand until a person who has not seen the author's reasoning reads
+them. See docs/AI-USAGE.txt.
+
 ## What it does not provide
 
 - Network-layer anonymity. Send registration over a fresh anonymous
@@ -162,6 +172,10 @@ is [filippo.io/nistec][NISTEC] and [filippo.io/bigmod][BIGMOD].
   credentials; compared with above.
 - [draft-irtf-cfrg-bbs-per-verifier-linkability][BBSNYM] — BBS
   per-verifier pseudonyms; compared with above.
+- [docs/AI-USAGE.txt](docs/AI-USAGE.txt)
+  how the library was developed, and with what AI assistance
+- [docs/AUDITS/](docs/AUDITS/)
+  self-audit reports (not independent reviews)
 
 [ORRU]: https://eprint.iacr.org/2024/1552
 [CMZ14]: https://eprint.iacr.org/2013/516

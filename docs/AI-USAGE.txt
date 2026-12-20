@@ -1,0 +1,58 @@
+AI USAGE
+========
+
+This library is developed by one human author, under a pseudonym
+(bathroompillow), with an AI assistant (Claude). The assistant has
+been used across the development: writing code, documentation,
+tests, commit messages, and the self-audit report in docs/AUDITS/.
+
+What the assistant did
+-----------------------
+
+- Drafted and edited code in internal/ and the public skopos package,
+  tests, the vectors and the reference scripts.
+- Drafted and edited the documents in docs/ (SPEC, INVARIANTS,
+  THREAT_MODEL, ASSUMPTIONS, TEST_PLAN, PARAMETERS, REFERENCES).
+- Drafted commit messages, CI scripts, and the self-audit report.
+- Analysed the paper excerpts and the dependency sources that are
+  recorded in docs/REFERENCES.txt.
+
+What the author did
+-------------------
+
+- Chose the design decisions (P-256, the CFRG proof layer, parameter
+  pinning, epochs, the public API).
+- Ran the tests, the fuzz targets, the Python reference, the CI
+  script, and the assumption-registry and CBOM checks; every claim in
+  the documents that says "verified" was verified by running.
+- Reviewed and committed every change; commit and tag signatures are
+  the author's (bathroompillow <bathroompillow@proton.me>).
+- Took the responsibility for the claims: an AI self-audit is not an
+  independent review, and the entries marked unreviewed in
+  docs/ASSUMPTIONS.txt stand until a person who has not seen the
+  author's reasoning reads them.
+
+What this does not change
+-------------------------
+
+- No AI is an author of record, a committer, or a signer. No commit
+  carries a Co-Authored-By or any AI attribution.
+- The registry (docs/ASSUMPTIONS.txt) is the record of what is
+  reviewed and what is not. AI usage does not move any entry out of
+  "unreviewed".
+- The security claims rest on the arguments in the documents and on
+  the independent review they still await, not on who wrote the code.
+- Where an AI review is recorded (docs/AUDITS/), the report says so:
+  "Reviewer: Claude (AI assistant) ... not an independent review".
+
+The point of this disclosure
+----------------------------
+
+A reader is entitled to know how a cryptographic library was
+produced. An AI assistant can introduce mistakes a human reviewer
+would not; it can also miss mistakes both would want caught. The
+mitigations are the ones the project already has: tests written
+before the code, an independent Python reference checked against
+published vectors, the assumption registry with review dates, the
+CBOM, and the honest non-claims. None of them depends on who wrote
+the code; all of them are what a reviewer should check.
