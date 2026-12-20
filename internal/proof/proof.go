@@ -121,11 +121,16 @@ func Prove(rel *Relation, w []group.Scalar, t *transcript.Transcript, rng io.Rea
 		return nil, ErrVerify
 	}
 	r := make([]group.Scalar, rel.NumWitnesses)
+	defer func() {
+		for i := range r {
+			r[i].Wipe()
+		}
+	}()
 	for i := range r {
 		var err error
 		r[i], err = group.RandomScalar(rng)
 		if err != nil {
-			return nil, err
+			return nil, ErrVerify
 		}
 	}
 	for _, eq := range rel.Equations {

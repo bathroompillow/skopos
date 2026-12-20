@@ -153,6 +153,13 @@ func ClientUnblind(p *params.Params, state *RequestState, responseMsg []byte, r 
 	if !p.Valid() || state == nil || state.fp != p.Fingerprint() {
 		return nil, ErrIssuance
 	}
+	if state.k.IsZero() || state.s.IsZero() {
+		return nil, ErrIssuance // state already consumed
+	}
+	defer func() {
+		state.k.Wipe()
+		state.s.Wipe()
+	}()
 	payload, err := wire.Unframe(wire.TypeIssuanceResponse, responseMsg)
 	if err != nil {
 		return nil, ErrIssuance

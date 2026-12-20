@@ -173,6 +173,15 @@ func (k *KeySet) Params(epoch uint16) (*Params, error) {
 	return &Params{p: p}, nil
 }
 
+// Wipe overwrites the key set's secret scalars, best effort
+// (INV-SEC-3). The public points are not secret and are left in
+// place. The key set must not be used after Wipe.
+func (k *KeySet) Wipe() {
+	if k != nil && k.k != nil {
+		k.k.Wipe()
+	}
+}
+
 // Credential is an opaque credential issued to the client, bound to
 // the parameter fingerprint it was issued under (INV-PAR-4).
 type Credential struct {
@@ -267,6 +276,9 @@ func NewIssuer(ks *KeySet, epoch uint16, store IssuanceStore) (*Issuer, error) {
 // calls store.Reserve with a compute function that samples u fresh
 // (INV-ISS-6) and produces the 166-byte response.
 func (i *Issuer) Issue(account, request []byte) ([]byte, error) {
+	if len(account) == 0 {
+		return nil, ErrVerify
+	}
 	payload, err := wire.Unframe(wire.TypeIssuanceRequest, request)
 	if err != nil {
 		return nil, ErrVerify
