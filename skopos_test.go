@@ -322,3 +322,43 @@ func TestLoadCredentialRefusesBadInput(t *testing.T) {
 		t.Fatal("zero K accepted")
 	}
 }
+
+// INV-NYM-4: same (k, scope) always gives the same pseudonym; same k
+// with different scopes gives different ones. Tested at the public API.
+func TestINV_NYM_4_PseudonymDeterminism(t *testing.T) {
+	ks, _, p := setup(t)
+	req, state, _ := skopos.IssueRequest(p)
+	issuer, _ := skopos.NewIssuer(ks, 0, &memStore{})
+	resp, _ := issuer.Issue([]byte("acct"), req)
+	cred, _ := skopos.Unblind(p, state, resp)
+
+	v, _ := skopos.NewVerifier(ks, 0, nil)
+	scopeA, scopeB := []byte("scope-A"), []byte("scope-B")
+
+	// Same credential, same scope, two registrations with different
+	// contexts (the context only binds the proof; the pseudonym is
+	// unchanged).
+	m1, _ := skopos.Register(p, cred, scopeA, []byte("ctx-1"))
+	m2, _ := skopos.Register(p, cred, scopeA, []byte("ctx-2"))
+	nym1, _, err := v.Verify(scopeA, []byte("ctx-1"), m1)
+	if err != nil {
+		t.Fatalf("verify m1: %v", err)
+	}
+	nym2, _, err := v.Verify(scopeA, []byte("ctx-2"), m2)
+	if err != nil {
+		t.Fatalf("verify m2: %v", err)
+	}
+	if !bytes.Equal(nym1, nym2) {
+		t.Fatal("same credential and scope gave different pseudonyms")
+	}
+
+	// Different scope: different pseudonym.
+	m3, _ := skopos.Register(p, cred, scopeB, []byte("ctx-1"))
+	nym3, _, err := v.Verify(scopeB, []byte("ctx-1"), m3)
+	if err != nil {
+		t.Fatalf("verify m3: %v", err)
+	}
+	if bytes.Equal(nym1, nym3) {
+		t.Fatal("different scopes gave the same pseudonym")
+	}
+}
