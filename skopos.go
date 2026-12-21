@@ -560,3 +560,100 @@ func (v *Verifier) Verify(scope, ctx, msg []byte) ([]byte, uint16, error) {
 	}
 	return nil, 0, ErrVerify
 }
+
+// SigBase returns the scope's signing base B_sig(scope), 33-byte
+// compressed: HashToCurve(scope, "SEPKV-V01-SIG-SCOPE") (SPEC 4.9).
+func SigBase(scope []byte) ([]byte, error) {
+	if len(scope) == 0 {
+		return nil, ErrVerify
+	}
+	b, err := suite.SignBase(scope)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	bb, err := b.Bytes()
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return bb[:], nil
+}
+
+// KemBase returns the scope's ECDH base B_kem(scope), 33-byte
+// compressed: HashToCurve(scope, "SEPKV-V01-KEM-SCOPE") (SPEC 4.9).
+func KemBase(scope []byte) ([]byte, error) {
+	if len(scope) == 0 {
+		return nil, ErrVerify
+	}
+	b, err := suite.KemBase(scope)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	bb, err := b.Bytes()
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return bb[:], nil
+}
+
+// SignP256 returns a Schnorr-P256 signature under Q = k*B_sig(scope)
+// for the credential's secret k (SPEC 4.9). It returns Q (33-byte
+// compressed) and sig (64 bytes). NOT ECDSA-P256: VerifyP256 verifies
+// against B_sig, not G, and a standard ECDSA verifier rejects. The
+// tag binds the parameter fingerprint, so a signature made in one
+// epoch does not verify in another. Refuses an empty scope, a zero
+// secret, and a credential fingerprint mismatch.
+func (c *Credential) SignP256(p *Params, scope, msg []byte) (Q, sig []byte, err error) {
+	if p == nil || p.p == nil || c == nil || c.c == nil {
+		return nil, nil, ErrVerify
+	}
+	if len(scope) == 0 || c.fp != p.Fingerprint() || c.c.K.IsZero() {
+		return nil, nil, ErrVerify
+	}
+	b, err := suite.SignBase(scope)
+	if err != nil {
+		return nil, nil, ErrVerify
+	}
+	q := b.ScalarMult(c.c.K)
+	tr, err := proof.SignTranscript(p.p, msg, b, q)
+	if err != nil {
+		return nil, nil, ErrVerify
+	}
+	pr, err := proof.Prove(proof.SignRelation(b, q),
+		[]group.Scalar{c.c.K}, tr, rand.Reader)
+	if err != nil {
+		return nil, nil, ErrVerify
+	}
+	qb, err := q.Bytes()
+	if err != nil {
+		return nil, nil, ErrVerify
+	}
+	return qb[:], pr.Marshal(), nil
+}
+
+// VerifyP256 verifies a Schnorr-P256 signature under Q for the scope
+// (SPEC 4.9). ErrVerify on any failure.
+func VerifyP256(p *Params, scope, Q, msg, sig []byte) error {
+	if p == nil || p.p == nil || len(scope) == 0 {
+		return ErrVerify
+	}
+	b, err := suite.SignBase(scope)
+	if err != nil {
+		return ErrVerify
+	}
+	q, err := parseNonIdentityPoint(Q)
+	if err != nil {
+		return ErrVerify
+	}
+	pr, err := proof.UnmarshalProof(sig, 1)
+	if err != nil {
+		return ErrVerify
+	}
+	tr, err := proof.SignTranscript(p.p, msg, b, q)
+	if err != nil {
+		return ErrVerify
+	}
+	if err := proof.Verify(proof.SignRelation(b, q), pr, tr); err != nil {
+		return ErrVerify
+	}
+	return nil
+}
