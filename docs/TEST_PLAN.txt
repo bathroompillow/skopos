@@ -105,6 +105,19 @@ ZK-10/11 Tag format and transcript: the literal tag string and its
          order; SessionID from DeriveSessionID; challenge is 48
          squeezed bytes, LE mod n.
 
+EQ (equal discrete-log, SPEC 4.8)
+  EQ-1  Round trip: ProveEqDlog -> VerifyEqDlog, and
+        ProveEqDlogNym -> VerifyEqDlogNym; the vectors of
+        sigma/eq-dlog/ verify and tampered ones reject.
+  EQ-2  Identity in B1, P1, B2, or P2, and empty domain, are refused
+        in both the generic and the Nym forms.
+  EQ-3  Change the domain, any of the four points, or the epoch and
+        verify fails. 64-byte proof; tampering the challenge or the
+        response rejects.
+  EQ-4  VerifyEqDlogNym with a nym other than the one the proof is
+        over rejects; a proof over a different P1 rejects for the
+        given nym.
+
 MAC (verification)
   MAC-1    U' = identity is rejected.
   MAC-2    A client-supplied Z is ignored; the server recomputes it.

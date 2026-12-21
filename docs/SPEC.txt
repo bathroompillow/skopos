@@ -572,9 +572,11 @@ Every verification failure returns one undifferentiated error
 
   Verifier
     The server's verifying side, bound to one key set and one epoch,
-    plus at most one retired set for rotation.
-    NewVerifier(ks *KeySet, epoch uint16) (*Verifier, error)
-    AcceptPrevious(ks *KeySet, epoch uint16) error
+    and optionally to a previous key set for the grace window. The
+    verifier is immutable after construction (no field changes; safe
+    for concurrent Verify).
+    NewVerifier(ks *KeySet, epoch uint16,
+        previous *KeySet) (*Verifier, error)
     Verify(scope, ctx, msg []byte) (nym []byte, epoch uint16, err error)
 
   ErrVerify error
@@ -630,7 +632,7 @@ Every verification failure returns one undifferentiated error
   set and epoch are bound at construction. No message carries a
   parameter, epoch, or key-identifier field.
 
-  Verifier.AcceptPrevious allows accepting the previous epoch during
+  The previous key set, if supplied to NewVerifier, is accepted during
   a grace window (INV-EPO-6, INV-PAR-7): at most one previous key set
   may be accepted. Verify tries the current epoch first, then the
   previous; the returned epoch tells the application which epoch the
@@ -651,9 +653,9 @@ refusal.
 
 A server holds one active and at most one retired key set
 (INV-KEY-3, INV-PAR-7). When the epoch changes, the application
-builds a new Issuer and a new Verifier for the new epoch; during the
-grace window the new Verifier also accepts the previous epoch via
-AcceptPrevious.
+builds a new Issuer and a new Verifier for the new epoch, passing the
+previous key set to NewVerifier; during the grace window that verifier
+also accepts the previous epoch.
 
 4.6 Example
 
@@ -710,6 +712,96 @@ AcceptPrevious.
 
   ErrRegistry
     The error ParseAssumptions returns for a malformed text.
+
+
+4.8 Equal discrete-log proof
+
+  The equal-discrete-log (eq-dlog) proof proves that two public
+  points P1, P2 share one secret scalar k over two bases B1, B2:
+  P1 = k*B1 and P2 = k*B2. It is a Chaum-Pedersen proof, made
+  non-interactive with Fiat-Shamir over the same engine as the
+  sigma proofs of 2.10 (SPEC 3.2).
+
+  The relation (an extension of 2.10):
+
+    Relation EqDlog(B1, P1, B2, P2):
+      Witness: k
+      Equations:
+        P1 = k * B1
+        P2 = k * B2
+
+  Tag. As 3.2, with relation name "eq-dlog". The per-message field
+  D is the domain: a caller-supplied byte string, required non-empty.
+  The statement elements B1, P1, B2, P2 are absorbed in that order.
+  No other value is absorbed. The proof is the compact flavor: one
+  32-byte challenge and one 32-byte response (64 bytes).
+
+  This is a generic primitive. It names no application key format.
+  The caller chooses the points and the domain. Two uses:
+
+  - Bind a nym to a second key under the same k. Given
+    nym = k*H(scope) (2.6) and a second base B2 with P2 = k*B2,
+    ProveEqDlogNym and VerifyEqDlogNym derive
+    B1 = HashToGroup("SEPKV-V01-NYM-SCOPE", scope) internally and
+    use P1 = nym.
+  - Any other equality of discrete log between two caller-chosen
+    bases.
+
+  Composition. A verifier that needs both "the nym is a valid
+  registration" and "the nym is bound to a second key" runs
+  Verifier.Verify (4.3) to obtain nym and the epoch, then
+  VerifyEqDlogNym with that nym. The two checks are independent
+  statements; the nym returned by Verify is the tie between them.
+  A caller that uses the generic VerifyEqDlog must check that P1 is
+  the nym itself. VerifyEqDlogNym does not check that nym came from
+  a valid credential; it checks only the binding.
+
+  Not covered: Ed25519 public keys (the Ed25519 scalar is a clamped
+  hash of a seed, not equal to any skopos secret); lattice keys
+  (ML-KEM, ML-DSA: no algebraic relation to a scalar); the validity
+  of any signature produced with the second key; the validity of
+  the credential (that is Verify's job).
+
+  Epoch note. The credential secret k is sampled fresh per epoch
+  (INV-EPO-1). So P2 = k*B2 also rotates per epoch, and a DL-EQ
+  proof made in epoch e does not verify in epoch e+1 (the
+  parameter fingerprint is in the tag, INV-PAR-4). A stable second
+  key exists only in a single-epoch deployment; an application
+  that rotates must re-bind P2 each epoch.
+
+  Functions:
+
+    (*Credential).ProveEqDlog(p *Params, B1, P1, B2, P2,
+                              domain []byte) ([]byte, error)
+      Generic. Proves P1 = k*B1 and P2 = k*B2 for the credential's
+      k. Four 33-byte points; domain non-empty. Refuses identity
+      points, empty domain, wrong lengths, and a credential whose
+      fingerprint differs from p (INV-PAR-4).
+
+    VerifyEqDlog(p *Params, B1, P1, B2, P2, proof, domain []byte) error
+      Generic verify. ErrVerify on any failure.
+
+    (*Credential).ProveEqDlogNym(p *Params, scope, B2, P2,
+                                 domain []byte) ([]byte, error)
+      Convenience: B1 = H(scope), P1 = k*H(scope) = nym.
+
+    VerifyEqDlogNym(p *Params, scope, nym, B2, P2, proof,
+                    domain []byte) error
+      Convenience verify: B1 = H(scope), P1 = nym. nym is the
+      canonical 33-byte encoding returned by Verify (4.3); this
+      function does not check that nym came from a valid credential.
+
+  Properties:
+
+    - Honest-verifier zero-knowledge (Chaum-Pedersen). With
+      Fiat-Shamir, NIZK in the random oracle model.
+    - Special soundness (unconditional): from two accepting proofs
+      with different challenges over one commitment, k is
+      recovered.
+    - Domain separation: domain enters the tag digest D; a proof
+      made for one domain does not verify under another.
+    - The parameter fingerprint is in the tag, so a proof made in
+      one epoch does not verify in another (INV-PAR-4).
 
 
 5. TEST VECTORS

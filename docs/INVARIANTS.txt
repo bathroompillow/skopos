@@ -246,6 +246,31 @@ INV-ZK-7   All proof code lives in one package, with known-answer
            context or key makes verification fail.
 
 
+EQ -- EQUAL-DISCRETE-LOG (SPEC 4.8)
+------------------------------------
+
+INV-EQ-1  The relation is P1 = k*B1 and P2 = k*B2 with one witness k.
+           Statement (B1, P1, B2, P2); per-message field is the
+           domain. Proof is the compact flavor (64 bytes).
+           Test: round trip; tampering rejected.
+
+INV-EQ-2  B1, P1, B2, P2 are non-identity, and the domain is
+           non-empty. Refused otherwise (INV-ENC-2, INV-CTX-2).
+           Test: identity in each position; empty domain.
+
+INV-EQ-3  The challenge binds the domain, B1, P1, B2, P2 and the
+           prover's commitments (INV-ZK-1). The parameter fingerprint
+           is in the tag (INV-PAR-4), so a proof made in one epoch
+           does not verify in another.
+           Test: change each field; cross-epoch verify fails.
+
+INV-EQ-4  VerifyEqDlogNym checks only the binding; it does not check
+           that nym came from a valid credential. A caller must use
+           the nym returned by Verify (4.3). The generic VerifyEqDlog
+           does not check that P1 is the nym.
+           Test: a proof over a different P1 fails for the nym.
+
+
 MAC -- CREDENTIAL AND VERIFICATION
 ----------------------------------
 

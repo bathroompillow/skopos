@@ -215,6 +215,15 @@ G9  Secret hygiene in our own code: secrets are never logged or
     formatted, and are compared in constant time.
 
 
+G10 Equal-discrete-log proof (SPEC 4.8). A valid eq-dlog proof for
+    (B1, P1, B2, P2) implies the prover knows k with P1 = k*B1 and
+    P2 = k*B2 (special soundness, unconditional). The proof is
+    perfectly honest-verifier zero-knowledge; with Fiat-Shamir it is
+    NIZK in the random oracle model. It does not reveal k under DLOG.
+    Assumes: AS-1 (DL in P-256); the soundness of Fiat-Shamir in the
+    random oracle model. Not covered: Ed25519 keys, lattice keys,
+    signature validity.
+
 5A. CLAIMS BY ADVERSARY STRENGTH
 --------------------------------
 

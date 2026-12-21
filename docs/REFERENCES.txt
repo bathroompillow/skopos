@@ -22,6 +22,11 @@ CONSTRUCTION
         pseudonyms), and the rest of section 6.
         Note: the October text is marked as not externally reviewed.
 
+[CP92]  D. Chaum, T. Pedersen, "Wallet Databases with Observers",
+        CRYPTO '92. The equal-discrete-log proof (SPEC 4.8).
+        Read: the protocol as stated in the original (not re-read at
+        source for this revision).
+
 [CMZ14] M. Chase, S. Meiklejohn, G. Zaverucha, "Algebraic MACs and
         Keyed-Verification Anonymous Credentials", CCS 2014.
         Read: abstract only. It describes two MACs: one secure in
