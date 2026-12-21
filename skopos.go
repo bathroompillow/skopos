@@ -251,6 +251,169 @@ type IssuanceStore interface {
 		compute func() ([]byte, error)) ([]byte, error)
 }
 
+// parseNonIdentityPoint decodes a 33-byte compressed point (INV-ENC-1)
+// and refuses the identity (INV-ENC-2).
+func parseNonIdentityPoint(b []byte) (group.Point, error) {
+	p, err := group.PointFromBytes(b)
+	if err != nil || p.IsIdentity() {
+		return group.Point{}, ErrVerify
+	}
+	return p, nil
+}
+
+// ProveEqDlog proves, for the credential's secret k, that
+// P1 = k*B1 and P2 = k*B2 (SPEC 4.8). Generic form. All four points
+// are 33-byte compressed; domain is non-empty. Refuses identity
+// points, empty domain, wrong lengths, and a credential whose
+// fingerprint differs from p (INV-PAR-4).
+func (c *Credential) ProveEqDlog(p *Params, B1, P1, B2, P2, domain []byte) ([]byte, error) {
+	if p == nil || p.p == nil || c == nil || c.c == nil {
+		return nil, ErrVerify
+	}
+	if len(domain) == 0 || c.fp != p.Fingerprint() || c.c.K.IsZero() {
+		return nil, ErrVerify
+	}
+	b1, err := parseNonIdentityPoint(B1)
+	if err != nil {
+		return nil, err
+	}
+	p1, err := parseNonIdentityPoint(P1)
+	if err != nil {
+		return nil, err
+	}
+	b2, err := parseNonIdentityPoint(B2)
+	if err != nil {
+		return nil, err
+	}
+	p2, err := parseNonIdentityPoint(P2)
+	if err != nil {
+		return nil, err
+	}
+	rel := proof.EqDlogRelation(b1, p1, b2, p2)
+	tr, err := proof.EqDlogTranscript(p.p, domain, b1, p1, b2, p2)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	pr, err := proof.Prove(rel, []group.Scalar{c.c.K}, tr, rand.Reader)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return pr.Marshal(), nil
+}
+
+// VerifyEqDlog verifies an eq-dlog proof for P1 = k*B1 and P2 = k*B2
+// (SPEC 4.8). Generic form: it does not check that P1 is the nym
+// (use VerifyEqDlogNym for that). ErrVerify on any failure.
+func VerifyEqDlog(p *Params, B1, P1, B2, P2, proofBytes, domain []byte) error {
+	if p == nil || p.p == nil || len(domain) == 0 {
+		return ErrVerify
+	}
+	b1, err := parseNonIdentityPoint(B1)
+	if err != nil {
+		return err
+	}
+	p1, err := parseNonIdentityPoint(P1)
+	if err != nil {
+		return err
+	}
+	b2, err := parseNonIdentityPoint(B2)
+	if err != nil {
+		return err
+	}
+	p2, err := parseNonIdentityPoint(P2)
+	if err != nil {
+		return err
+	}
+	pr, err := proof.UnmarshalProof(proofBytes, 1)
+	if err != nil {
+		return ErrVerify
+	}
+	rel := proof.EqDlogRelation(b1, p1, b2, p2)
+	tr, err := proof.EqDlogTranscript(p.p, domain, b1, p1, b2, p2)
+	if err != nil {
+		return ErrVerify
+	}
+	if err := proof.Verify(rel, pr, tr); err != nil {
+		return ErrVerify
+	}
+	return nil
+}
+
+// ProveEqDlogNym proves, for the credential's secret k, that the nym
+// for the given scope and a second point P2 share k:
+// nym = k*H(scope) and P2 = k*B2 (SPEC 4.8). B1 = H(scope) and
+// P1 = k*H(scope) are derived internally.
+func (c *Credential) ProveEqDlogNym(p *Params, scope, B2, P2, domain []byte) ([]byte, error) {
+	if p == nil || p.p == nil || c == nil || c.c == nil {
+		return nil, ErrVerify
+	}
+	if len(scope) == 0 || len(domain) == 0 || c.fp != p.Fingerprint() || c.c.K.IsZero() {
+		return nil, ErrVerify
+	}
+	b1, err := suite.PseudonymBase(scope)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	b2, err := parseNonIdentityPoint(B2)
+	if err != nil {
+		return nil, err
+	}
+	p2, err := parseNonIdentityPoint(P2)
+	if err != nil {
+		return nil, err
+	}
+	p1 := b1.ScalarMult(c.c.K)
+	rel := proof.EqDlogRelation(b1, p1, b2, p2)
+	tr, err := proof.EqDlogTranscript(p.p, domain, b1, p1, b2, p2)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	pr, err := proof.Prove(rel, []group.Scalar{c.c.K}, tr, rand.Reader)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return pr.Marshal(), nil
+}
+
+// VerifyEqDlogNym verifies an eq-dlog proof for nym = k*H(scope) and
+// P2 = k*B2 (SPEC 4.8). nym is the canonical 33-byte encoding returned
+// by Verify (4.3); this function does not check that nym came from a
+// valid credential. ErrVerify on any failure.
+func VerifyEqDlogNym(p *Params, scope, nym, B2, P2, proofBytes, domain []byte) error {
+	if p == nil || p.p == nil || len(scope) == 0 || len(domain) == 0 {
+		return ErrVerify
+	}
+	b1, err := suite.PseudonymBase(scope)
+	if err != nil {
+		return ErrVerify
+	}
+	p1, err := parseNonIdentityPoint(nym)
+	if err != nil {
+		return err
+	}
+	b2, err := parseNonIdentityPoint(B2)
+	if err != nil {
+		return err
+	}
+	p2, err := parseNonIdentityPoint(P2)
+	if err != nil {
+		return err
+	}
+	pr, err := proof.UnmarshalProof(proofBytes, 1)
+	if err != nil {
+		return ErrVerify
+	}
+	rel := proof.EqDlogRelation(b1, p1, b2, p2)
+	tr, err := proof.EqDlogTranscript(p.p, domain, b1, p1, b2, p2)
+	if err != nil {
+		return ErrVerify
+	}
+	if err := proof.Verify(rel, pr, tr); err != nil {
+		return ErrVerify
+	}
+	return nil
+}
+
 // Issuer is the server's issuing side, bound to one key set, one
 // epoch, and one IssuanceStore.
 type Issuer struct {
