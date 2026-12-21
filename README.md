@@ -142,6 +142,8 @@ them. See docs/AI-USAGE.txt.
   canonical parameters and how they are pinned
 - [docs/REFERENCES.txt](docs/REFERENCES.txt)
   sources, and exactly what was read
+- [docs/DEVLOG/](docs/DEVLOG/)
+  the development log; one file per entry
 - [testdata/ref/](testdata/ref/)
   independent Python reference and vector checks
 - [testdata/vectors/](testdata/vectors/)

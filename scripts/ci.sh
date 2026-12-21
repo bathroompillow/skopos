@@ -76,8 +76,7 @@ fi
 
 say "docs width"
 if awk 'length > 72 && $0 !~ /https?:\/\// { print FILENAME":"FNR": "length; bad=1 } END { exit bad }' \
-    docs/*.txt README.md; then :; else exit 1; fi
-
+    docs/*.txt docs/DEVLOG/*.txt README.md; then :; else exit 1; fi
 say "cbom"
 python3 scripts/gen_cbom.py --check
 python3 scripts/validate_cbom.py

@@ -52,7 +52,8 @@ A record whose classical or quantum value is "broken" must say in
 Rules for changing this file: a record is never deleted and its id is
 never reused. A status may get worse without an amendment. It may get
 better only by an amendment to THREAT_MODEL and INVARIANTS first, with
-the evidence cited in basis. Each change is logged in the DEVLOG.
+the evidence cited in basis. Each change is logged in the DEVLOG: one
+file per entry under docs/DEVLOG/ (see docs/DEVLOG/README.txt).
 
 
 2. RECORDS

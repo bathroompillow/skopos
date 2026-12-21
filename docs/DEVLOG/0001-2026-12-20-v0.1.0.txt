@@ -1,0 +1,25 @@
+# File: docs/DEVLOG/0001-2026-12-20-v0.1.0.txt
+
+id: 0001
+date: 2026-12-20
+kind: release
+release: v0.1.0
+
+skopos v0.1.0, the first release (tag 944421c).
+
+The assumption registry docs/ASSUMPTIONS.txt is frozen at this
+point: 16 records. AS-7 holds after the 2026-12-19 source read of
+filippo.io/nistec@v0.0.4 and filippo.io/bigmod@v0.1.0; AS-12, AS-13
+and AS-16 are unreviewed. The review-by dates in the registry are the
+enforcement.
+
+The release includes docs/SPEC.txt section 4 (public API),
+docs/AUDITS/2026-12-20-self-audit-001.md (a self-audit, not an
+independent review), docs/AI-USAGE.txt, docs/CBOM.json, CI.
+
+The tag v0.1.0 is signed with the git signing key; the release
+manifest SHA256SUMS is signed with sub-release-1 (Ed25519 and
+ML-DSA-65) and verified against github.com/bathroompillow/identity.
+
+Changes to docs/ASSUMPTIONS.txt after this point are recorded in
+docs/DEVLOG/.

@@ -1,0 +1,27 @@
+# File: docs/DEVLOG/0002-2026-12-21-dl-eq.txt
+
+id: 0002
+date: 2026-12-21
+kind: claim
+title: Equal-discrete-log proof
+
+Equal-discrete-log proof: SPEC 4.8, claim G10, invariants
+INV-EQ-1..4.
+
+Chaum-Pedersen proof that P1 = k*B1 and P2 = k*B2 for one k, made
+non-interactive over the existing proof engine (relation eq-dlog;
+the domain is the per-message field; compact proof, 64 bytes).
+Generic ProveEqDlog / VerifyEqDlog and Nym convenience
+ProveEqDlogNym / VerifyEqDlogNym. Credential.Point(B) returns k*B
+compressed without exposing k.
+
+No registry record changed: soundness rests on AS-1 (DL in P-256)
+and AS-3 (Fiat-Shamir in the random oracle model). Not covered:
+Ed25519 keys, lattice keys, signature validity.
+
+Same change: SPEC 4.1/4.3/4.5 said Verifier.AcceptPrevious; the Go
+code (F-07) had changed NewVerifier to take the previous *KeySet.
+SPEC 4 updated to match.
+
+Commits 1c4cf4b..d14fa0e. Unreleased: ships in v0.2.0 with the
+scope-bound signing key and ECDH (SPEC 4.9).
