@@ -27,6 +27,9 @@ TYPE_TAG = 0x10
 SUITE_ID = 1
 VERSION = 1
 
+def rel_eq_dlog(B1: Point, P1: Point, B2: Point, P2: Point):
+    """P1 = k*B1, P2 = k*B2. Witness (k). Statement: B1, P1, B2, P2."""
+    return [B1, P1, B2, P2], [P1, P2], [[B1], [B2]]
 
 def _scalar(label: str) -> int:
     """Deterministic nonzero scalar in [1, N-1] from a label."""
@@ -312,6 +315,83 @@ def generate() -> Iterator[dict[str, str]]:
         "Verdict": "reject",
     }
 
+    # ---- eq-dlog (SPEC 4.8) ----
+    kd = _scalar("eq.k")
+    dom = b"test-domain"
+    Bd1, Pd1 = G, p256.mul(kd, G)
+    Bd2, Pd2 = H, p256.mul(kd, H)
+    stmt_d, Yd, Xd = rel_eq_dlog(Bd1, Pd1, Bd2, Pd2)
+    tgd = tag(0, fp0, "eq-dlog", [dom])
+    nkd = _scalar("eq.nk")
+    prd = prove(tgd, stmt_d, Xd, [kd], [nkd])
+
+    base_d = {
+        "Relation": "eq-dlog",
+        "Epoch": "0000",
+        "X0": p256.compress(X0).hex(),
+        "X1": p256.compress(X1).hex(),
+        "B1": p256.compress(Bd1).hex(),
+        "P1": p256.compress(Pd1).hex(),
+        "B2": p256.compress(Bd2).hex(),
+        "P2": p256.compress(Pd2).hex(),
+        "Domain": dom.hex(),
+    }
+    yield {**base_d, "Id": "sigma/eq-dlog/accept",
+           "Witness": kd.to_bytes(32, "big").hex(),
+           "Nonces": nkd.to_bytes(32, "big").hex(),
+           "Proof": prd.hex(), "Verdict": "accept"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-challenge",
+           "Proof": (bytes([prd[0] ^ 1]) + prd[1:]).hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-response",
+           "Proof": (prd[:32] + bytes([prd[32] ^ 1]) + prd[33:]).hex(),
+           "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-p1",
+           "P1": p256.compress(p256.add(Pd1, G)).hex(),
+           "Proof": prd.hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-p2",
+           "P2": p256.compress(p256.add(Pd2, H)).hex(),
+           "Proof": prd.hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-b1",
+           "B1": p256.compress(p256.mul(2, G)).hex(),
+           "Proof": prd.hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-b2",
+           "B2": p256.compress(p256.mul(2, H)).hex(),
+           "Proof": prd.hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/tampered-domain",
+           "Domain": b"other".hex(), "Proof": prd.hex(), "Verdict": "reject"}
+    yield {**base_d, "Id": "sigma/eq-dlog/all-zero-proof",
+           "Proof": "00" * 64, "Verdict": "reject"}
+    # second base pair, accept
+    Bd2b = X1
+    Pd2b = p256.mul(kd, Bd2b)
+    stmt_db, _, Xdb = rel_eq_dlog(G, Pd1, Bd2b, Pd2b)
+    nkdb = _scalar("eq.nk2")
+    prdb = prove(tgd, stmt_db, Xdb, [kd], [nkdb])
+    yield {**base_d, "Id": "sigma/eq-dlog/accept-other-base",
+           "B2": p256.compress(Bd2b).hex(),
+           "P2": p256.compress(Pd2b).hex(),
+           "Proof": prdb.hex(), "Verdict": "accept"}
+    # nym variant: B1 = T = HashToGroup(scope, NYM_TAG), P1 = kd*T
+    dscope = b"test-scope"
+    Td = h2c.hash_to_curve(dscope, NYM_TAG)
+    nymd = p256.mul(kd, Td)
+    stmt_dn, _, Xdn = rel_eq_dlog(Td, nymd, Bd2, Pd2)
+    nkdn = _scalar("eq.nk3")
+    prdn = prove(tgd, stmt_dn, Xdn, [kd], [nkdn])
+    yield {
+        "Id": "sigma/eq-dlog/nym-accept",
+        "Relation": "eq-dlog",
+        "Epoch": "0000",
+        "X0": p256.compress(X0).hex(),
+        "X1": p256.compress(X1).hex(),
+        "Scope": dscope.hex(),
+        "B1": p256.compress(Td).hex(),
+        "P1": p256.compress(nymd).hex(),
+        "B2": p256.compress(Bd2).hex(),
+        "P2": p256.compress(Pd2).hex(),
+        "Domain": dom.hex(),
+        "Proof": prdn.hex(), "Verdict": "accept",
+    }
 
 HEADER = """\
 # File: testdata/vectors/sigma_relations.txt

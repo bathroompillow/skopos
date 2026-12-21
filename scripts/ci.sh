@@ -70,6 +70,7 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 ./ FuzzLoadCredential
 ./ FuzzLoadKeySet
 ./ FuzzLoadParams
+./ FuzzVerifyEqDlog
 TARGETS
 fi
 

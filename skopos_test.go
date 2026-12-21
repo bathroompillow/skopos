@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/bathroompillow/skopos"
+	"github.com/bathroompillow/skopos/internal/group"
+	"github.com/bathroompillow/skopos/internal/suite"
 )
 
 type memStore struct {
@@ -360,5 +362,116 @@ func TestINV_NYM_4_PseudonymDeterminism(t *testing.T) {
 	}
 	if bytes.Equal(nym1, nym3) {
 		t.Fatal("different scopes gave the same pseudonym")
+	}
+}
+
+// TestEqDlogRoundTripPublicAPI does a full round trip through the
+// public API: issue, prove eq-dlog over two bases (G and H), verify;
+// then prove the nym binding via ProveEqDlogNym / VerifyEqDlogNym.
+// Vectors are in internal/proof/relations_test.go.
+func TestEqDlogRoundTripPublicAPI(t *testing.T) {
+	ks, _, p := setup(t)
+
+	req, st, err := skopos.IssueRequest(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuer, err := skopos.NewIssuer(ks, 0, &memStore{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := issuer.Issue([]byte("acct"), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cred, err := skopos.Unblind(p, st, resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	gbA, err := group.Generator().Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gb := gbA[:]
+
+	h, err := suite.H()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hbA, err := h.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hb := hbA[:]
+
+	// P1 = k*G, P2 = k*H, from Point, without exporting k.
+	p1b, err := cred.Point(gb)
+	if err != nil {
+		t.Fatalf("Point(G): %v", err)
+	}
+	p2b, err := cred.Point(hb)
+	if err != nil {
+		t.Fatalf("Point(H): %v", err)
+	}
+
+	domain := []byte("test-domain")
+	proof, err := cred.ProveEqDlog(p, gb, p1b, hb, p2b, domain)
+	if err != nil {
+		t.Fatalf("ProveEqDlog: %v", err)
+	}
+	if len(proof) != 64 {
+		t.Fatalf("proof length %d, want 64", len(proof))
+	}
+	if err := skopos.VerifyEqDlog(p, gb, p1b, hb, p2b, proof, domain); err != nil {
+		t.Fatalf("VerifyEqDlog: %v", err)
+	}
+
+	if err := skopos.VerifyEqDlog(p, gb, p1b, hb, p2b, proof, []byte("other")); err == nil {
+		t.Fatal("tampered domain accepted")
+	}
+
+	// Tampered P1: flip a byte in the compressed encoding.
+	badP1 := append([]byte(nil), p1b...)
+	badP1[32] ^= 0x01
+	if err := skopos.VerifyEqDlog(p, gb, badP1, hb, p2b, proof, domain); err == nil {
+		t.Fatal("tampered P1 accepted")
+	}
+
+	// Nym form: register, get nym from Verify, prove and verify the
+	// binding to P2 = k*H.
+	scope, ctx := []byte("scope-A"), []byte("ctx-1")
+	msg, err := skopos.Register(p, cred, scope, ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := skopos.NewVerifier(ks, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nym, _, err := v.Verify(scope, ctx, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proofNym, err := cred.ProveEqDlogNym(p, scope, hb[:], p2b, domain)
+	if err != nil {
+		t.Fatalf("ProveEqDlogNym: %v", err)
+	}
+	if err := skopos.VerifyEqDlogNym(p, scope, nym, hb[:], p2b, proofNym, domain); err != nil {
+		t.Fatalf("VerifyEqDlogNym: %v", err)
+	}
+
+	// A nym from another scope must not verify for this scope.
+	scope2 := []byte("scope-B")
+	msg2, err := skopos.Register(p, cred, scope2, ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nym2, _, err := v.Verify(scope2, ctx, msg2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := skopos.VerifyEqDlogNym(p, scope, nym2, hb[:], p2b, proofNym, domain); err == nil {
+		t.Fatal("wrong nym accepted")
 	}
 }

@@ -220,3 +220,21 @@ func FuzzLoadParams(f *testing.F) {
 		}
 	})
 }
+
+func FuzzVerifyEqDlog(f *testing.F) {
+	fx := getFixture(f)
+	// Seeds: valid points from the key set (probably fail the relation,
+	// but exercise point parsing); a random blob as proof.
+	if len(fx.ksEnc) >= 130 {
+		X0 := fx.ksEnc[64:97]
+		X1 := fx.ksEnc[97:130]
+		f.Add(X0, X1, X0, X1, []byte{}, []byte("domain"))
+		f.Add(X0, X1, X0, X1, make([]byte, 64), []byte("domain"))
+	}
+	f.Add([]byte{}, []byte{}, []byte{}, []byte{}, []byte{}, []byte{})
+
+	f.Fuzz(func(t *testing.T, b1, p1, b2, p2, proof, domain []byte) {
+		_ = skopos.VerifyEqDlog(fx.p, b1, p1, b2, p2, proof, domain)
+		_ = skopos.VerifyEqDlogNym(fx.p, []byte("scope"), p1, b2, p2, proof, domain)
+	})
+}
