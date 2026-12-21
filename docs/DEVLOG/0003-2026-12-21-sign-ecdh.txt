@@ -1,0 +1,31 @@
+# File: docs/DEVLOG/0003-2026-12-21-sign-ecdh.txt
+
+id: 0003
+date: 2026-12-21
+kind: claim
+title: Scope-bound signing key and ECDH
+
+Scope-bound signing key and ECDH: SPEC 4.9, claim G11, invariants
+INV-SIG-1..4.
+
+Schnorr-P256 signature under Q = k*B_sig(scope),
+B_sig(scope) = HashToCurve(scope, "SEPKV-V01-SIG-SCOPE").
+SignP256(p, scope, msg) -> (Q, sig), 64 bytes; VerifyP256.
+NOT ECDSA-P256: the verification equation uses B_sig, not G. The
+DL-EQ proof (G10) binds Q to the nym via VerifyEqDlogNym with
+B2 = SigBase(scope).
+
+ECDH-P256 under B_kem(scope) = HashToCurve(scope,
+"SEPKV-V01-KEM-SCOPE") via Credential.Point(B): public =
+Point(KemBase(scope)), shared = Point(peerPublic).
+
+Three bases, distinct 19-byte DSTs: NYM, SIG, KEM. k is per epoch
+(INV-EPO-1), so Q and P rotate; the signature tag binds the
+parameter fingerprint, so a signature from one epoch does not verify
+in another.
+
+No registry record changed: soundness rests on AS-1 (DL, DDH) and
+AS-3 (Fiat-Shamir in the ROM). Not covered: Ed25519, ML-KEM, MLS
+leaf keys, standard-base ECDSA-P256 (k*G would link across scopes).
+
+Unreleased: ships in v0.2.0 with the DL-EQ change (0002).
