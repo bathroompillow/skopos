@@ -300,3 +300,43 @@ func (r *KeyRing) Rotate(newActive *KeySet) error {
 func (r *KeyRing) DropRetired() {
 	r.retired = nil
 }
+
+// SignBaseTag is the hash-to-curve tag for the signing base
+// B_sig(scope) (SPEC 4.9).
+const SignBaseTag = "SEPKV-V01-SIG-SCOPE"
+
+// KemBaseTag is the hash-to-curve tag for the ECDH base B_kem(scope)
+// (SPEC 4.9).
+const KemBaseTag = "SEPKV-V01-KEM-SCOPE"
+
+// derivedBase derives a scope's base with a given DST; refuses an
+// empty scope and the identity.
+func derivedBase(scope []byte, tag string) (group.Point, error) {
+	if len(scope) == 0 {
+		return group.Point{}, ErrScope
+	}
+	pt, err := h2c.HashToCurveP256(scope, []byte(tag))
+	if err != nil {
+		return group.Point{}, ErrH
+	}
+	p, err := group.PointFromH2C(pt)
+	if err != nil {
+		return group.Point{}, ErrH
+	}
+	if p.IsIdentity() {
+		return group.Point{}, ErrH
+	}
+	return p, nil
+}
+
+// SignBase derives B_sig(scope) = HashToCurve(scope,
+// "SEPKV-V01-SIG-SCOPE") (SPEC 4.9).
+func SignBase(scope []byte) (group.Point, error) {
+	return derivedBase(scope, SignBaseTag)
+}
+
+// KemBase derives B_kem(scope) = HashToCurve(scope,
+// "SEPKV-V01-KEM-SCOPE") (SPEC 4.9).
+func KemBase(scope []byte) (group.Point, error) {
+	return derivedBase(scope, KemBaseTag)
+}

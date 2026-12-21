@@ -384,3 +384,28 @@ func TestINV_TST_4_PseudonymBaseVectors(t *testing.T) {
 		t.Fatalf("expected 2 pseudonym-base records, found %d", found)
 	}
 }
+
+func TestINV_SIG_2_BasesDistinct(t *testing.T) {
+	scope := []byte("scope-A")
+	n, err := PseudonymBase(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := SignBase(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := KemBase(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n.Equal(s) || n.Equal(k) || s.Equal(k) {
+		t.Fatal("bases are not pairwise distinct")
+	}
+	if _, err := SignBase(nil); err == nil {
+		t.Fatal("empty scope accepted by SignBase")
+	}
+	if _, err := KemBase(nil); err == nil {
+		t.Fatal("empty scope accepted by KemBase")
+	}
+}
