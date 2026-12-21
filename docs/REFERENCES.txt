@@ -27,6 +27,10 @@ CONSTRUCTION
         Read: the protocol as stated in the original (not re-read at
         source for this revision).
 
+[SCH91] C. P. Schnorr, "Efficient Signature Generation by Smart
+        Cards", Journal of Cryptology 4(3), 1991. The Schnorr
+        signature (SPEC 4.9).
+
 [CMZ14] M. Chase, S. Meiklejohn, G. Zaverucha, "Algebraic MACs and
         Keyed-Verification Anonymous Credentials", CCS 2014.
         Read: abstract only. It describes two MACs: one secure in

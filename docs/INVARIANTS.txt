@@ -271,6 +271,36 @@ INV-EQ-4  VerifyEqDlogNym checks only the binding; it does not check
            Test: a proof over a different P1 fails for the nym.
 
 
+SIG -- SCOPE-BOUND SIGNATURE AND ECDH (SPEC 4.9)
+------------------------------------------------
+
+INV-SIG-1  SignP256 derives B_sig = HashToCurve(scope,
+           "SEPKV-V01-SIG-SCOPE"), Q = k*B_sig, and returns (Q, sig):
+           a Schnorr-P256 proof of knowledge of k for Q = k*B_sig
+           over msg, 64 bytes. VerifyP256 verifies; refuses identity
+           Q, wrong lengths, empty scope. ErrVerify on any failure.
+           Test: round trip; tampered Q, msg, sig, scope reject.
+
+INV-SIG-2  The three bases B_nym, B_sig, B_kem use distinct DSTs and
+           are pairwise different. A nym is not a signing key; a
+           signature under one scope does not verify under another.
+           The scheme is Schnorr, not ECDSA-P256: the verification
+           equation uses B_sig, not G.
+           Test: SigBase, KemBase, PseudonymBase differ; cross-scope
+           verification fails.
+
+INV-SIG-3  ECDH-P256 with the scope base: P = Credential.Point(
+           KemBase(scope)); shared = Credential.Point(P_peer). Both
+           sides compute the same value; k never leaves Credential.
+           Test: two credentials compute the same shared secret.
+
+INV-SIG-4  Q and P rotate with the epoch (k is per-epoch, INV-EPO-1);
+           the signature tag binds the parameter fingerprint, so a
+           signature from one epoch does not verify in another. Not
+           the MLS leaf signature key.
+           Test: epoch-0 signature fails under epoch 1; Q differs.
+
+
 MAC -- CREDENTIAL AND VERIFICATION
 ----------------------------------
 

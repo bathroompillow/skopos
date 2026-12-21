@@ -810,6 +810,75 @@ also accepts the previous epoch.
       one epoch does not verify in another (INV-PAR-4).
 
 
+4.9 Scope-bound signing key and ECDH
+
+  A holder may publish a second public key Q = k*B_sig(scope) for the
+  same secret k, where B_sig(scope) = HashToCurve(scope,
+  "SEPKV-V01-SIG-SCOPE"). The DL-EQ proof of 4.8 binds Q to the nym:
+  VerifyEqDlogNym(p, scope, nym, SigBase(scope), Q, proof, domain).
+  The base is derived from the scope, so Q differs across scopes and
+  cannot link a holder across scopes (INV-SIG-2).
+
+  Signature: Schnorr-P256 with a scope-derived base; Fiat-Shamir over
+  the duplex sponge of 3.2. The relation:
+
+    Relation Sign(B_sig, Q):
+      Witness: k
+      Equations:
+        Q = k * B_sig
+
+  The relation name is "sign". The message is the per-message field D.
+  The statement elements B_sig and Q are absorbed in that order. The
+  proof is the compact flavor: one 32-byte challenge and one 32-byte
+  response (64 bytes). The verifier recomputes A = s*B_sig - c*Q and
+  checks c against the challenge.
+
+  NOT ECDSA-P256. The verification equation uses B_sig, not G; a
+  standard ECDSA-P256 verifier rejects. Recipients must use
+  VerifyP256.
+
+  Bases (19 bytes each; distinct DSTs, INV-GEN-2):
+    B_nym(scope) = HashToCurve(scope, "SEPKV-V01-NYM-SCOPE")
+    B_sig(scope) = HashToCurve(scope, "SEPKV-V01-SIG-SCOPE")
+    B_kem(scope) = HashToCurve(scope, "SEPKV-V01-KEM-SCOPE")
+
+  Functions:
+
+    SigBase(scope []byte) ([]byte, error)
+    KemBase(scope []byte) ([]byte, error)
+      33-byte compressed bases for the scope. Refuse an empty scope.
+      The three bases are pairwise different (INV-SIG-2).
+
+    (*Credential).SignP256(p *Params, scope, msg []byte)
+        (Q, sig []byte, err error)
+      Schnorr-P256 signature under Q = k*B_sig(scope). Returns Q (33
+      bytes) and sig (64 bytes). The tag binds the parameter
+      fingerprint (INV-PAR-4), so a signature made in one epoch does
+      not verify in another. Refuses an empty scope, a zero secret
+      and a credential fingerprint mismatch.
+
+    VerifyP256(p *Params, scope, Q, msg, sig []byte) error
+      Verifies the signature under Q for the scope. Refuses an
+      identity Q, wrong lengths, an empty scope. ErrVerify on any
+      failure.
+
+  Scope-bound ECDH (ECDH-P256, custom base):
+      P      = Credential.Point(KemBase(scope))  -- own public
+      shared = Credential.Point(P_peer)          -- shared secret
+    k_A*(k_B*B_kem(scope)); both sides compute the same value.
+    Credential.Point exposes only k*B; k stays in the Credential.
+
+  Epoch note: k is per epoch (INV-EPO-1), so Q and P rotate with the
+  epoch. A stable key needs a single-epoch deployment. This is a
+  content-layer signing key; the MLS leaf signature key is the
+  joiner's choice and is not this key.
+
+  Not covered: Ed25519 keys (clamping); ML-KEM / ML-DSA (no algebraic
+  relation to a scalar); MLS leaf signatures; standard-base
+  ECDSA-P256 under k (k*G is the same in every scope and would link
+  the holder across scopes).
+
+
 5. TEST VECTORS
 
 Every vector file lives in testdata/vectors/. The Go tests

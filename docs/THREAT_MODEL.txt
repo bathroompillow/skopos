@@ -224,6 +224,17 @@ G10 Equal-discrete-log proof (SPEC 4.8). A valid eq-dlog proof for
     random oracle model. Not covered: Ed25519 keys, lattice keys,
     signature validity.
 
+G11 Scope-bound signing key and ECDH (SPEC 4.9). A holder may
+    publish Q = k*B_sig(scope) and P = k*B_kem(scope) for its
+    credential secret k. VerifyEqDlogNym binds Q (or P) to the nym
+    (G10); VerifyP256 verifies a Schnorr signature under Q;
+    Credential.Point(peerPub) gives ECDH-P256 under B_kem(scope).
+    The three DSTs are distinct, so a signature under one scope does
+    not verify under another and Q (or P) is not the nym. Assumes:
+    AS-1 (DL, DDH), AS-3 (Fiat-Shamir in the random oracle model).
+    Not covered: Ed25519, ML-KEM, MLS leaf keys, standard-base
+    ECDSA-P256.
+
 5A. CLAIMS BY ADVERSARY STRENGTH
 --------------------------------
 

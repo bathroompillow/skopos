@@ -118,6 +118,17 @@ EQ (equal discrete-log, SPEC 4.8)
         over rejects; a proof over a different P1 rejects for the
         given nym.
 
+SIG (scope-bound signature and ECDH, SPEC 4.9)
+  SIG-1  SignP256 then VerifyP256; 64-byte sig; wrong Q, msg, scope
+         or sig rejects. Vectors in sigma_relations.txt (Relation:
+         sign).
+  SIG-2  SigBase, KemBase are distinct from PseudonymBase and from
+         each other.
+  SIG-3  P = Point(KemBase(scope)); cred_a.Point(pub_b) equals
+         cred_b.Point(pub_a).
+  SIG-4  Sign in epoch 0 does not verify in epoch 1; Q differs
+         across epochs.
+
 MAC (verification)
   MAC-1    U' = identity is rejected.
   MAC-2    A client-supplied Z is ignored; the server recomputes it.
