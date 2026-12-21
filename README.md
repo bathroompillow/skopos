@@ -13,7 +13,7 @@ re-presenting the same credential), and that the server cannot link
 to the account, to the issuance, or to the client's pseudonyms in
 other scopes, if all holders use the same server parameters.
 
-Status: v0.1.0, first release. No independent cryptographic review
+Status: v0.2.0. No independent cryptographic review
 yet. docs/ASSUMPTIONS.txt records what the security rests on, with
 entries marked unreviewed; the review-by dates there are the
 enforcement. If every review-by date is in the past, treat the
