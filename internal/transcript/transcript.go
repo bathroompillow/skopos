@@ -73,6 +73,9 @@ const (
 	// for nym = k*T, C1 = k*U' + r1*G and Z = r1*X1 - r'*H (SPEC 2.10). Two
 	// fields: the context and CV.
 	RelationRegistration Relation = "registration"
+	// RelationEqDlog is the equal-discrete-log relation: P1 = k*B1 and
+	// P2 = k*B2 (SPEC 4.8). One field: the domain.
+	RelationEqDlog Relation = "eq-dlog"
 )
 
 // fieldCount returns the number of per-message fields of r, or -1 for an
@@ -85,6 +88,8 @@ func fieldCount(r Relation) int {
 		return 3
 	case RelationRegistration:
 		return 2
+	case RelationEqDlog:
+		return 1
 	}
 	return -1
 }

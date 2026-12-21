@@ -120,3 +120,35 @@ func RegistrationTranscript(p *params.Params, ctx []byte, CV, T, Up, C1, Z, Nym 
 	}
 	return t, nil
 }
+
+// EqDlogRelation is the relation
+//
+//	P1 = k·B1,  P2 = k·B2
+//
+// with witness (k). Statement: B1, P1, B2, P2. Generic: the caller
+// chooses the bases and the points (SPEC 4.8).
+func EqDlogRelation(B1, P1, B2, P2 group.Point) *Relation {
+	return &Relation{
+		NumWitnesses: 1,
+		Equations: []Equation{
+			{Image: P1, Terms: []Term{{Witness: 0, Element: B1}}},
+			{Image: P2, Terms: []Term{{Witness: 0, Element: B2}}},
+		},
+	}
+}
+
+// EqDlogTranscript builds the eq-dlog transcript. D = H(relation,
+// domain). The statement elements B1, P1, B2, P2 are absorbed in
+// that order, then Prove/Verify absorb the commitments.
+func EqDlogTranscript(p *params.Params, domain []byte, B1, P1, B2, P2 group.Point) (*transcript.Transcript, error) {
+	t, err := transcript.New(p, transcript.RelationEqDlog, domain)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	for _, pt := range []group.Point{B1, P1, B2, P2} {
+		if err := t.AbsorbPoint(pt); err != nil {
+			return nil, ErrVerify
+		}
+	}
+	return t, nil
+}
