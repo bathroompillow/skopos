@@ -152,3 +152,34 @@ func EqDlogTranscript(p *params.Params, domain []byte, B1, P1, B2, P2 group.Poin
 	}
 	return t, nil
 }
+
+// SignRelation is the relation
+//
+//	Q = k·B
+//
+// with witness (k). Statement: B, Q. The message is the per-message
+// field (SPEC 4.9).
+func SignRelation(B, Q group.Point) *Relation {
+	return &Relation{
+		NumWitnesses: 1,
+		Equations: []Equation{
+			{Image: Q, Terms: []Term{{Witness: 0, Element: B}}},
+		},
+	}
+}
+
+// SignTranscript builds the sign transcript. D = H(relation, msg).
+// The statement elements B, Q are absorbed in that order, then
+// Prove/Verify absorb the commitments.
+func SignTranscript(p *params.Params, msg []byte, B, Q group.Point) (*transcript.Transcript, error) {
+	t, err := transcript.New(p, transcript.RelationSign, msg)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	for _, pt := range []group.Point{B, Q} {
+		if err := t.AbsorbPoint(pt); err != nil {
+			return nil, ErrVerify
+		}
+	}
+	return t, nil
+}

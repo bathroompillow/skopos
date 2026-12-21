@@ -76,6 +76,9 @@ const (
 	// RelationEqDlog is the equal-discrete-log relation: P1 = k*B1 and
 	// P2 = k*B2 (SPEC 4.8). One field: the domain.
 	RelationEqDlog Relation = "eq-dlog"
+	// RelationSign is the scope-bound signature relation: Q = k*B.
+	// One field: the message.
+	RelationSign Relation = "sign"
 )
 
 // fieldCount returns the number of per-message fields of r, or -1 for an
@@ -89,6 +92,8 @@ func fieldCount(r Relation) int {
 	case RelationRegistration:
 		return 2
 	case RelationEqDlog:
+		return 1
+	case RelationSign:
 		return 1
 	}
 	return -1
