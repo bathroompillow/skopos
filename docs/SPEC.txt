@@ -907,7 +907,7 @@ authors, never fixed by guessing.
                        the three relations of SPEC 2.10
                        (issuance-request, issuance-response,
                        registration) and the pseudonym base.
-                       31 records: 5 accept, 8 reject.
+                       31 records: 12 accept, 19 reject.
 
   The generator uses fixed seeds. To regenerate:
 

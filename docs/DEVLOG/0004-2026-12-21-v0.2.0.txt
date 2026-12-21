@@ -1,0 +1,11 @@
+# File: docs/DEVLOG/0004-2026-12-21-v0.2.0.txt
+
+id: 0004
+date: 2026-12-21
+kind: release
+release: v0.2.0
+notes: docs/RELEASE-NOTES/v0.2.0.md
+
+skopos v0.2.0: DL-EQ (0002) and scope-bound signing key / ECDH
+(0003). The registry is unchanged (16 records; AS-12, AS-13, AS-16
+unreviewed). Release notes in docs/RELEASE-NOTES/v0.2.0.md.

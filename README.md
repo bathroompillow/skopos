@@ -144,6 +144,8 @@ them. See docs/AI-USAGE.txt.
   sources, and exactly what was read
 - [docs/DEVLOG/](docs/DEVLOG/)
   the development log; one file per entry
+- [docs/RELEASE-NOTES/](docs/RELEASE-NOTES/)
+  human release notes, one file per release
 - [testdata/ref/](testdata/ref/)
   independent Python reference and vector checks
 - [testdata/vectors/](testdata/vectors/)

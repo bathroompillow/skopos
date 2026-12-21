@@ -33,7 +33,8 @@ kind is one of:
   invariant   a change to docs/INVARIANTS.txt
   correction  a correction to an earlier entry
 
-release: vX.Y.Z is present on kind: release.
+release: vX.Y.Z is present on kind: release; notes: <path> names
+the release notes file in docs/RELEASE-NOTES/.
 
 Queries:
 
