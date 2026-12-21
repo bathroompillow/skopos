@@ -240,6 +240,25 @@ func Register(p *Params, cred *Credential, scope, ctx []byte) ([]byte, error) {
 	return msg, nil
 }
 
+// Point returns k*B for the credential's secret k, as a 33-byte
+// compressed point, without exposing k (INV-API-1). Refuses an
+// identity base, wrong length, or a zero secret.
+func (c *Credential) Point(b []byte) ([]byte, error) {
+	if c == nil || c.c == nil || c.c.K.IsZero() {
+		return nil, ErrVerify
+	}
+	B, err := parseNonIdentityPoint(b)
+	if err != nil {
+		return nil, err
+	}
+	P := B.ScalarMult(c.c.K)
+	pb, err := P.Bytes()
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return pb[:], nil
+}
+
 // IssuanceStore is the application's atomic reservation (INV-POL-1).
 // Reserve atomically stores a response for (account, epoch, cPrime),
 // or returns the stored response if the same cPrime is already stored

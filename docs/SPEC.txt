@@ -771,6 +771,12 @@ also accepts the previous epoch.
 
   Functions:
 
+    (*Credential).Point(B []byte) ([]byte, error)
+      k*B (33-byte compressed) for the credential's secret k, without
+      exposing k. Refuses an identity base, wrong length, or a zero
+      secret. Used to compute P1 = k*B1 and P2 = k*B2 for the proof
+      below.
+
     (*Credential).ProveEqDlog(p *Params, B1, P1, B2, P2,
                               domain []byte) ([]byte, error)
       Generic. Proves P1 = k*B1 and P2 = k*B2 for the credential's
