@@ -71,6 +71,7 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 ./ FuzzLoadKeySet
 ./ FuzzLoadParams
 ./ FuzzVerifyEqDlog
+./ FuzzVerifyP256
 TARGETS
 fi
 

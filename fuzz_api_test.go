@@ -238,3 +238,14 @@ func FuzzVerifyEqDlog(f *testing.F) {
 		_ = skopos.VerifyEqDlogNym(fx.p, []byte("scope"), p1, b2, p2, proof, domain)
 	})
 }
+
+func FuzzVerifyP256(f *testing.F) {
+	fx := getFixture(f)
+	f.Add(fx.scope, []byte{}, []byte("msg"), []byte{})
+	f.Add(fx.scope, make([]byte, 33), []byte("msg"), make([]byte, 64))
+	f.Add([]byte{}, []byte{}, []byte{}, []byte{})
+
+	f.Fuzz(func(t *testing.T, scope, Q, msg, sig []byte) {
+		_ = skopos.VerifyP256(fx.p, scope, Q, msg, sig)
+	})
+}

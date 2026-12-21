@@ -475,3 +475,123 @@ func TestEqDlogRoundTripPublicAPI(t *testing.T) {
 		t.Fatal("wrong nym accepted")
 	}
 }
+
+func issueOne(t *testing.T, ks *skopos.KeySet, p *skopos.Params, epoch uint16, acct string) *skopos.Credential {
+	t.Helper()
+	req, st, err := skopos.IssueRequest(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuer, err := skopos.NewIssuer(ks, epoch, &memStore{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := issuer.Issue([]byte(acct), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cred, err := skopos.Unblind(p, st, resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cred
+}
+
+func TestINV_SIG_1_SignRoundTrip(t *testing.T) {
+	ks, _, p := setup(t)
+	cred := issueOne(t, ks, p, 0, "acct-1")
+	scope, msg := []byte("scope-A"), []byte("hello")
+
+	Q, sig, err := cred.SignP256(p, scope, msg)
+	if err != nil {
+		t.Fatalf("SignP256: %v", err)
+	}
+	if len(Q) != 33 || len(sig) != 64 {
+		t.Fatalf("lengths Q=%d sig=%d", len(Q), len(sig))
+	}
+	if err := skopos.VerifyP256(p, scope, Q, msg, sig); err != nil {
+		t.Fatalf("VerifyP256: %v", err)
+	}
+	if err := skopos.VerifyP256(p, scope, Q, []byte("hello!"), sig); err == nil {
+		t.Fatal("tampered msg accepted")
+	}
+	bad := append([]byte(nil), sig...)
+	bad[0] ^= 1
+	if err := skopos.VerifyP256(p, scope, Q, msg, bad); err == nil {
+		t.Fatal("tampered sig accepted")
+	}
+	if err := skopos.VerifyP256(p, []byte("scope-B"), Q, msg, sig); err == nil {
+		t.Fatal("wrong scope accepted")
+	}
+	B, err := skopos.SigBase(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantQ, err := cred.Point(B)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(Q, wantQ) {
+		t.Fatal("Q is not k*SigBase(scope)")
+	}
+}
+
+func TestINV_SIG_3_ECDH(t *testing.T) {
+	ks, _, p := setup(t)
+	a := issueOne(t, ks, p, 0, "acct-a")
+	b := issueOne(t, ks, p, 0, "acct-b")
+	scope := []byte("scope-A")
+
+	kb, err := skopos.KemBase(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pubA, err := a.Point(kb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pubB, err := b.Point(kb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sA, err := a.Point(pubB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sB, err := b.Point(pubA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(sA, sB) {
+		t.Fatal("ECDH shared secrets differ")
+	}
+	if bytes.Equal(pubA, pubB) {
+		t.Fatal("two credentials share a public")
+	}
+}
+
+func TestINV_SIG_4_EpochRotation(t *testing.T) {
+	ks, _, p0 := setup(t)
+	p1, err := ks.Params(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cred0 := issueOne(t, ks, p0, 0, "acct")
+	scope, msg := []byte("scope-A"), []byte("hello")
+
+	Q0, sig0, err := cred0.SignP256(p0, scope, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := skopos.VerifyP256(p1, scope, Q0, msg, sig0); err == nil {
+		t.Fatal("epoch-0 signature verified under epoch 1")
+	}
+	cred1 := issueOne(t, ks, p1, 1, "acct")
+	Q1, _, err := cred1.SignP256(p1, scope, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(Q0, Q1) {
+		t.Fatal("Q did not rotate with the epoch")
+	}
+}

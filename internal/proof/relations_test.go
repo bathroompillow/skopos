@@ -143,6 +143,13 @@ func TestINV_TST_4_SigmaRelationsVectors(t *testing.T) {
 				rel = EqDlogRelation(b1, p1, b2, p2)
 				tr, err = EqDlogTranscript(p, domain, b1, p1, b2, p2)
 				nw = 1
+			case "sign":
+				b := parseCompressed(t, v["B"])
+				q := parseCompressed(t, v["Q"])
+				msg := mustHex(t, v["Msg"])
+				rel = SignRelation(b, q)
+				tr, err = SignTranscript(p, msg, b, q)
+				nw = 1
 			default:
 				t.Fatalf("unknown relation %q", v["Relation"])
 			}

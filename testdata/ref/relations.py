@@ -31,6 +31,10 @@ def rel_eq_dlog(B1: Point, P1: Point, B2: Point, P2: Point):
     """P1 = k*B1, P2 = k*B2. Witness (k). Statement: B1, P1, B2, P2."""
     return [B1, P1, B2, P2], [P1, P2], [[B1], [B2]]
 
+def rel_sign(B: Point, Q: Point):
+    """Q = k*B. Witness (k). Statement: B, Q; msg is the D field."""
+    return [B, Q], [Q], [[B]]
+
 def _scalar(label: str) -> int:
     """Deterministic nonzero scalar in [1, N-1] from a label."""
     m = hashlib.shake_128(label.encode("ascii")).digest(64)
@@ -392,6 +396,43 @@ def generate() -> Iterator[dict[str, str]]:
         "Domain": dom.hex(),
         "Proof": prdn.hex(), "Verdict": "accept",
     }
+
+    # ---- sign (SPEC 4.9) ----
+    ks_sign = _scalar("sign.k")
+    smsg = b"test-message"
+    Bsig = h2c.hash_to_curve(b"sign-scope", b"SEPKV-V01-SIG-SCOPE")
+    Qsig = p256.mul(ks_sign, Bsig)
+    stmt_s, _, Xs = rel_sign(Bsig, Qsig)
+    tgs = tag(0, fp0, "sign", [smsg])
+    nks = _scalar("sign.nk")
+    prs = prove(tgs, stmt_s, Xs, [ks_sign], [nks])
+
+    base_s = {
+        "Relation": "sign",
+        "Epoch": "0000",
+        "X0": p256.compress(X0).hex(),
+        "X1": p256.compress(X1).hex(),
+        "B": p256.compress(Bsig).hex(),
+        "Q": p256.compress(Qsig).hex(),
+        "Msg": smsg.hex(),
+    }
+    yield {**base_s, "Id": "sigma/sign/accept",
+           "Proof": prs.hex(), "Verdict": "accept"}
+    yield {**base_s, "Id": "sigma/sign/tampered-challenge",
+           "Proof": (bytes([prs[0] ^ 1]) + prs[1:]).hex(), "Verdict": "reject"}
+    yield {**base_s, "Id": "sigma/sign/tampered-response",
+           "Proof": (prs[:32] + bytes([prs[32] ^ 1]) + prs[33:]).hex(),
+           "Verdict": "reject"}
+    yield {**base_s, "Id": "sigma/sign/tampered-q",
+           "Q": p256.compress(p256.add(Qsig, Bsig)).hex(),
+           "Proof": prs.hex(), "Verdict": "reject"}
+    yield {**base_s, "Id": "sigma/sign/tampered-b",
+           "B": p256.compress(p256.mul(2, Bsig)).hex(),
+           "Proof": prs.hex(), "Verdict": "reject"}
+    yield {**base_s, "Id": "sigma/sign/tampered-msg",
+           "Msg": b"other-message".hex(), "Proof": prs.hex(), "Verdict": "reject"}
+    yield {**base_s, "Id": "sigma/sign/all-zero-proof",
+           "Proof": "00" * 64, "Verdict": "reject"}
 
 HEADER = """\
 # File: testdata/vectors/sigma_relations.txt
