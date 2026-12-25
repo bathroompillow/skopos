@@ -255,16 +255,8 @@ enumeration is a check, not a proof.
     challenge (RegistrationTranscript absorbs T, Ubar, C1, Z, nym
     before the prover's first-move values), so the RO trace contains
     Z. Both compact and batchable flavors satisfy the assumption.
-  - Read [OIP], which upgrades muCMZ issuance to a concurrently
-    secure blind signature by changing issuance only. Our one-round
-    issuance may need that change.
   - Adopt the exact proof encoding of the CFRG sigma-protocol and
     Fiat-Shamir drafts, or justify our own (D6).
-  - [ORRU]'s extractability proof assumes a proof system from which
-    a candidate instance can be recovered (the reduction lacks sk
-    and cannot compute Z). Whether the compact flavor satisfies this
-    is open; the batchable flavor does, since A_i is sent. Ask the
-    author before relying on Theorem 8.9 for G1.
   - [OIP] (CRYPTO 2024; ePrint 2023/1635) shows how to upgrade
     CMZ keyed-verification credentials to concurrently secure blind
     signatures on the same attributes, changing issuance only. The
