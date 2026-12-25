@@ -1,0 +1,48 @@
+# File: docs/DEVLOG/0005-2026-12-25-s-uniform.txt
+
+id: 0005
+date: 2026-12-25
+kind: correction
+title: s sampled nonzero in v0.1.0 and v0.2.0
+
+Corrects entries 0001 and 0004: in v0.1.0 and v0.2.0 the code
+sampled the issuance blinding scalar s with RandomNonzeroScalar, so
+s was uniform over F_q* and not over F_q as SPEC 2.5 requires. The
+uniform-s change (b9805ee) had touched only proof.go.
+
+Consequence. For a fixed issuance commitment C', one value of k is
+impossible: k = log_{X1}(C'), which requires s = 0. Given the view,
+k is therefore not uniform over F_q*; the conditional distribution
+excludes one value, and AS-13's step 1 (k uniform over F_q* given
+the view, SPEC 2.12) is off by one value for the shipped code. The
+total variation distance between two distinct accepted views is
+1/(q-2) - negligible for P-256, but the claim as stated did not hold
+for what shipped.
+
+Fixed: s is now group.RandomScalar. independence.py gained the
+production-matching control (s nonzero): support 10890,
+same_as_honest=False.
+
+With s uniform, s = 0 is a legitimate value of an honest state. The
+zero-as-consumed sentinel in ClientUnblind (state.k.IsZero() ||
+state.s.IsZero()) would refuse such a state; replaced with an
+explicit consumed bool. k and s are wiped only after the Credential
+is built, so a malformed response or a bad proof no longer destroys
+the issuance state; the server's stored response for the same C'
+can be retried.
+
+Also in the same release, no registry or claim change:
+- transcript fields capped at 1 MiB (ErrTranscript), scope capped
+  at the public boundary (ErrVerify);
+- tr.Wipe() at every transcript construction site (the absorbed
+  bytes include Z, derived from the server's secret key);
+- Credential.Wipe (best effort, INV-SEC-3);
+- temporaries wiped: r2, r', r1, u, blind, witness slice copies;
+- ProveEqDlog checks P1 = k*B1 and P2 = k*B2 before Prove;
+- FuzzUnblind uses a fresh RequestState per iteration;
+- SPEC 2.9: two stale bullets removed (the "open / batchable"
+  extractability bullet and the "Read [OIP]" bullet).
+
+docs/ASSUMPTIONS.txt is unchanged: AS-12, AS-13 and AS-16 remain
+unreviewed. The proof in SPEC 2.12 is correct for the sampling SPEC
+2.5 requires; the code now matches. Ships in v0.2.1.
