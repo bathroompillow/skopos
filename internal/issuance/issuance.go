@@ -32,9 +32,10 @@ var ErrIssuance = errors.New("issuance: refused")
 // fingerprint of the parameters the request was made under is stored
 // so unblinding under other params fails (INV-PAR-4).
 type RequestState struct {
-	k  group.Scalar
-	s  group.Scalar
-	fp params.Fingerprint
+	k        group.Scalar
+	s        group.Scalar
+	fp       params.Fingerprint
+	consumed bool
 }
 
 // Credential is the pair (U, V) from one issuance, together with the
@@ -59,10 +60,19 @@ func ClientRequest(p *params.Params, r io.Reader) ([]byte, *RequestState, error)
 	if err != nil {
 		return nil, nil, ErrIssuance
 	}
-	s, err := group.RandomNonzeroScalar(r)
+	s, err := group.RandomScalar(r)
 	if err != nil {
+		k.Wipe()
 		return nil, nil, ErrIssuance
 	}
+	witness := []group.Scalar{k, s}
+	defer func() {
+		k.Wipe()
+		s.Wipe()
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
 	X1 := p.X1()
 	Cp := X1.ScalarMult(k).Add(group.Generator().ScalarMult(s))
 	rel := proof.IssuanceRequestRelation(X1, Cp)
@@ -70,7 +80,8 @@ func ClientRequest(p *params.Params, r io.Reader) ([]byte, *RequestState, error)
 	if err != nil {
 		return nil, nil, ErrIssuance
 	}
-	pr, err := proof.Prove(rel, []group.Scalar{k, s}, tr, r)
+	defer tr.Wipe()
+	pr, err := proof.Prove(rel, witness, tr, r)
 	if err != nil {
 		return nil, nil, ErrIssuance
 	}
@@ -114,6 +125,7 @@ func ServerResponse(k *suite.KeySet, p *params.Params, requestMsg []byte, r io.R
 	if err != nil {
 		return nil, ErrIssuance
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(rel, pr, tr); err != nil {
 		return nil, ErrIssuance
 	}
@@ -121,6 +133,7 @@ func ServerResponse(k *suite.KeySet, p *params.Params, requestMsg []byte, r io.R
 	if err != nil {
 		return nil, ErrIssuance
 	}
+	defer u.Wipe()
 	Up, Vp, respPr, err := k.IssueResponse(p, Cp, u, r)
 	if err != nil {
 		return nil, ErrIssuance
@@ -150,10 +163,10 @@ func ServerResponse(k *suite.KeySet, p *params.Params, requestMsg []byte, r io.R
 // (INV-PAR-4), verifies the response proof, and unblinds to (U, V)
 // with a fresh r (INV-ISS-1).
 func ClientUnblind(p *params.Params, state *RequestState, responseMsg []byte, r io.Reader) (*Credential, error) {
-	if !p.Valid() || state == nil || state.fp != p.Fingerprint() {
+	if !p.Valid() || state == nil || state.fp != p.Fingerprint() || state.consumed {
 		return nil, ErrIssuance
 	}
-	if state.k.IsZero() || state.s.IsZero() {
+	if state.k.IsZero() {
 		return nil, ErrIssuance // state already consumed
 	}
 	defer func() {
@@ -189,6 +202,7 @@ func ClientUnblind(p *params.Params, state *RequestState, responseMsg []byte, r 
 	if err != nil {
 		return nil, ErrIssuance
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(rel, pr, tr); err != nil {
 		return nil, ErrIssuance
 	}
@@ -196,7 +210,12 @@ func ClientUnblind(p *params.Params, state *RequestState, responseMsg []byte, r 
 	if err != nil {
 		return nil, ErrIssuance
 	}
+	defer blind.Wipe()
 	U := Up.ScalarMult(blind)
 	V := Vp.Sub(Up.ScalarMult(state.s)).ScalarMult(blind)
-	return &Credential{U: U, V: V, K: state.k, Fp: p.Fingerprint()}, nil
+	cred := &Credential{U: U, V: V, K: state.k, Fp: p.Fingerprint()}
+	state.k.Wipe()
+	state.s.Wipe()
+	state.consumed = true
+	return cred, nil
 }

@@ -101,6 +101,7 @@ def main():
         ("r' = 0",    dict(rp_range=(0,))),
         ("r1 = 0",    dict(r1_range=(0,))),
         ("s = 0",     dict(s_range=(0,))),
+        ("s nonzero", dict(s_range=NZ)),
     ]:
         h = enumerate_view(3, **kw)
         print(f"  {name}: support {len(h)}, same_as_honest={h == h3}")
