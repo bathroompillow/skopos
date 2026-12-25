@@ -1,0 +1,15 @@
+# File: docs/DEVLOG/0006-2026-12-25-v0.2.1.txt
+
+id: 0006
+date: 2026-12-25
+kind: release
+release: v0.2.1
+notes: docs/RELEASE-NOTES/v0.2.1.md
+
+skopos v0.2.1: the s-sampling correction (0005) and the hygiene
+fixes shipped with it. No API change. The registry is unchanged
+(16 records; AS-12, AS-13 and AS-16 remain unreviewed).
+
+The tag v0.2.1 is signed with the git signing key; the release
+manifest SHA256SUMS is signed with sub-release-1 (Ed25519 and
+ML-DSA-65) and verified against github.com/bathroompillow/identity.
