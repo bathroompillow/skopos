@@ -101,7 +101,12 @@ func fieldCount(r Relation) int {
 
 // appendField appends b to dst, prefixed by its length as 4 little-endian
 // bytes. A value longer than 2^32-1 bytes is refused.
+const MaxFieldLen = 1 << 20 // 1 MiB
+
 func appendField(dst, b []byte) ([]byte, error) {
+	if len(b) > MaxFieldLen {
+		return nil, ErrTranscript
+	}
 	if uint64(len(b)) > math.MaxUint32 {
 		return nil, ErrTranscript
 	}

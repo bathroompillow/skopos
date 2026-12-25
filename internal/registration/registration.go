@@ -99,6 +99,16 @@ func ClientRegister(p *params.Params, cred *issuance.Credential,
 		return nil, ErrRegistration
 	}
 
+	witness := []group.Scalar{cred.K, r1, rp}
+	defer func() {
+		r2.Wipe()
+		rp.Wipe()
+		r1.Wipe()
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
+
 	Ubar := cred.U.ScalarMult(r2)
 	Vbar := cred.V.ScalarMult(r2)
 	CV := Vbar.Add(h.ScalarMult(rp))
@@ -111,7 +121,8 @@ func ClientRegister(p *params.Params, cred *issuance.Credential,
 	if err != nil {
 		return nil, ErrRegistration
 	}
-	pr, err := proof.Prove(rel, []group.Scalar{cred.K, r1, rp}, tr, r)
+	defer tr.Wipe()
+	pr, err := proof.Prove(rel, witness, tr, r)
 	if err != nil {
 		return nil, ErrRegistration
 	}
@@ -224,6 +235,7 @@ func ServerVerify(k *suite.KeySet, p *params.Params,
 	if err != nil {
 		return nil, ErrRegistration
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(rel, pr, tr); err != nil {
 		return nil, ErrRegistration
 	}

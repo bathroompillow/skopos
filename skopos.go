@@ -21,6 +21,7 @@ import (
 	"github.com/bathroompillow/skopos/internal/proof"
 	"github.com/bathroompillow/skopos/internal/registration"
 	"github.com/bathroompillow/skopos/internal/suite"
+	"github.com/bathroompillow/skopos/internal/transcript"
 	"github.com/bathroompillow/skopos/internal/wire"
 )
 
@@ -193,6 +194,14 @@ type Credential struct {
 // issued under.
 func (c *Credential) Fingerprint() Fingerprint { return c.fp }
 
+// Wipe overwrites the credential's secret scalar, best effort
+// (INV-SEC-3). The credential must not be used after Wipe.
+func (c *Credential) Wipe() {
+	if c != nil && c.c != nil {
+		c.c.K.Wipe()
+	}
+}
+
 // IssuanceState is the client's state during one issuance round.
 type IssuanceState struct {
 	s *issuance.RequestState
@@ -230,6 +239,9 @@ func Unblind(p *Params, st *IssuanceState, resp []byte) (*Credential, error) {
 // a Credential whose fingerprint does not match p.Fingerprint()
 // (INV-PAR-4).
 func Register(p *Params, cred *Credential, scope, ctx []byte) ([]byte, error) {
+	if len(scope) > transcript.MaxFieldLen {
+		return nil, ErrVerify
+	}
 	if p == nil || p.p == nil || cred == nil || cred.c == nil {
 		return nil, ErrVerify
 	}
@@ -313,7 +325,17 @@ func (c *Credential) ProveEqDlog(p *Params, B1, P1, B2, P2, domain []byte) ([]by
 	if err != nil {
 		return nil, ErrVerify
 	}
-	pr, err := proof.Prove(rel, []group.Scalar{c.c.K}, tr, rand.Reader)
+	defer tr.Wipe()
+	if !p1.Equal(b1.ScalarMult(c.c.K)) || !p2.Equal(b2.ScalarMult(c.c.K)) {
+		return nil, ErrVerify
+	}
+	witness := []group.Scalar{c.c.K}
+	defer func() {
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
+	pr, err := proof.Prove(rel, witness, tr, rand.Reader)
 	if err != nil {
 		return nil, ErrVerify
 	}
@@ -352,6 +374,7 @@ func VerifyEqDlog(p *Params, B1, P1, B2, P2, proofBytes, domain []byte) error {
 	if err != nil {
 		return ErrVerify
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(rel, pr, tr); err != nil {
 		return ErrVerify
 	}
@@ -387,7 +410,14 @@ func (c *Credential) ProveEqDlogNym(p *Params, scope, B2, P2, domain []byte) ([]
 	if err != nil {
 		return nil, ErrVerify
 	}
-	pr, err := proof.Prove(rel, []group.Scalar{c.c.K}, tr, rand.Reader)
+	defer tr.Wipe()
+	witness := []group.Scalar{c.c.K}
+	defer func() {
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
+	pr, err := proof.Prove(rel, witness, tr, rand.Reader)
 	if err != nil {
 		return nil, ErrVerify
 	}
@@ -427,6 +457,7 @@ func VerifyEqDlogNym(p *Params, scope, nym, B2, P2, proofBytes, domain []byte) e
 	if err != nil {
 		return ErrVerify
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(rel, pr, tr); err != nil {
 		return ErrVerify
 	}
@@ -564,6 +595,9 @@ func (v *Verifier) Verify(scope, ctx, msg []byte) ([]byte, uint16, error) {
 // SigBase returns the scope's signing base B_sig(scope), 33-byte
 // compressed: HashToCurve(scope, "SEPKV-V01-SIG-SCOPE") (SPEC 4.9).
 func SigBase(scope []byte) ([]byte, error) {
+	if len(scope) > transcript.MaxFieldLen {
+		return nil, ErrVerify
+	}
 	if len(scope) == 0 {
 		return nil, ErrVerify
 	}
@@ -581,6 +615,9 @@ func SigBase(scope []byte) ([]byte, error) {
 // KemBase returns the scope's ECDH base B_kem(scope), 33-byte
 // compressed: HashToCurve(scope, "SEPKV-V01-KEM-SCOPE") (SPEC 4.9).
 func KemBase(scope []byte) ([]byte, error) {
+	if len(scope) > transcript.MaxFieldLen {
+		return nil, ErrVerify
+	}
 	if len(scope) == 0 {
 		return nil, ErrVerify
 	}
@@ -618,8 +655,15 @@ func (c *Credential) SignP256(p *Params, scope, msg []byte) (Q, sig []byte, err 
 	if err != nil {
 		return nil, nil, ErrVerify
 	}
-	pr, err := proof.Prove(proof.SignRelation(b, q),
-		[]group.Scalar{c.c.K}, tr, rand.Reader)
+	defer tr.Wipe()
+	rel := proof.SignRelation(b, q)
+	witness := []group.Scalar{c.c.K}
+	defer func() {
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
+	pr, err := proof.Prove(rel, witness, tr, rand.Reader)
 	if err != nil {
 		return nil, nil, ErrVerify
 	}
@@ -652,6 +696,7 @@ func VerifyP256(p *Params, scope, Q, msg, sig []byte) error {
 	if err != nil {
 		return ErrVerify
 	}
+	defer tr.Wipe()
 	if err := proof.Verify(proof.SignRelation(b, q), pr, tr); err != nil {
 		return ErrVerify
 	}

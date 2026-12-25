@@ -233,7 +233,14 @@ func (k *KeySet) IssueResponse(p *params.Params, Cp group.Point, u group.Scalar,
 	if err != nil {
 		return group.Point{}, group.Point{}, nil, ErrKey
 	}
-	pr, err = proof.Prove(rel, []group.Scalar{k.x0, u}, tr, r)
+	defer tr.Wipe()
+	witness := []group.Scalar{k.x0, u}
+	defer func() {
+		for i := range witness {
+			witness[i].Wipe()
+		}
+	}()
+	pr, err = proof.Prove(rel, witness, tr, r)
 	if err != nil {
 		return group.Point{}, group.Point{}, nil, ErrKey
 	}

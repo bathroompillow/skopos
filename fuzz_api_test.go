@@ -147,30 +147,6 @@ func FuzzIssuerIssue(f *testing.F) {
 	})
 }
 
-// Unblind: arbitrary response bytes with a valid client state.
-
-// After the fixture's Unblind, the state is consumed (F-09). The
-// honest seed runs once; the malleability check fires then. Every
-// mutation sees a consumed state and returns ErrVerify. That is the
-// intended reachable surface of "no panics on arbitrary input".
-func FuzzUnblind(f *testing.F) {
-	fx := getFixture(f)
-	f.Add(fx.resp)
-	f.Add([]byte{})
-	f.Fuzz(func(t *testing.T, resp []byte) {
-		c, err := skopos.Unblind(fx.p, fx.st, resp)
-		if err != nil {
-			if c != nil {
-				t.Fatal("error with non-nil credential")
-			}
-			return
-		}
-		if !bytes.Equal(resp, fx.resp) {
-			t.Fatalf("accepted a response that differs from the honest one")
-		}
-	})
-}
-
 // LoadCredential: arbitrary bytes; on success the encoding must round-trip.
 func FuzzLoadCredential(f *testing.F) {
 	fx := getFixture(f)
@@ -247,5 +223,29 @@ func FuzzVerifyP256(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, scope, Q, msg, sig []byte) {
 		_ = skopos.VerifyP256(fx.p, scope, Q, msg, sig)
+	})
+}
+
+// Unblind: arbitrary response bytes, with a fresh RequestState per
+// iteration so the response parser and proof verification are reached.
+func FuzzUnblind(f *testing.F) {
+	fx := getFixture(f)
+	f.Add(fx.resp)
+	f.Add([]byte{})
+	f.Fuzz(func(t *testing.T, resp []byte) {
+		_, st, err := skopos.IssueRequest(fx.p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := skopos.Unblind(fx.p, st, resp)
+		if err != nil {
+			if c != nil {
+				t.Fatal("error with non-nil credential")
+			}
+			return
+		}
+		if !bytes.Equal(resp, fx.resp) {
+			t.Fatalf("accepted a response that differs from the honest one")
+		}
 	})
 }
