@@ -1,0 +1,27 @@
+# File: docs/DEVLOG/0007-2026-12-30-as-7-renewal.txt
+
+id: 0007
+date: 2026-12-30
+kind: registry
+title: AS-7 review-by renewed
+
+AS-7 (constant-time-group): review-by 2027-01-31 -> 2027-06-30.
+The record joins the batch due 2027-06-30 rather than keeping a
+January date of its own.
+
+Re-checked 2026-12-30 against the 2026-12-19 source read:
+- pins unchanged: filippo.io/nistec v0.0.4, filippo.io/bigmod
+  v0.1.0; no dependency change since the read (go.mod, go.sum);
+- no new primitive use on the verification path: v0.2.0's DL-EQ
+  and sign/ECDH use ScalarMult, Add, Sub, Neg, Bytes and
+  PointFromBytes only, the operations the read covered. math/big
+  appears only in internal/h2c (hash-to-curve over public inputs,
+  documented) and bigmod's Mod in the wide reduction (the read's
+  Mul-then-Mod path); no Invert, Exp or math/big on a secret path;
+- the notes in THREAT_MODEL section 9 still describe the pinned
+  code (fixed-length scalar-multiplication loops, mask-based
+  select, complete addition on the purego path, Add/Sub
+  choice-based in bigmod, Montgomery for odd moduli).
+
+No status or claim change: classical holds. Ships in the next
+release. Next registry check: the 2027-03-31 batch.
