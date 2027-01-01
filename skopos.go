@@ -234,6 +234,32 @@ func Unblind(p *Params, st *IssuanceState, resp []byte) (*Credential, error) {
 	return &Credential{c: c, fp: Fingerprint(c.Fp)}, nil
 }
 
+// Encode returns the 96-byte persisted form of the issuance state:
+// k(32) || s(32) || fp(32). Refuses nil and consumed states. The
+// encoding contains secret material: client storage only.
+func (st *IssuanceState) Encode() ([]byte, error) {
+	if st == nil || st.s == nil {
+		return nil, ErrVerify
+	}
+	b, err := st.s.Encode()
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return b, nil
+}
+
+// LoadIssuanceState decodes the 96-byte form produced by Encode.
+// Refuses a wrong length and a zero k (s may be zero). The loaded
+// state is not consumed; Unblind refuses it under parameters whose
+// fingerprint differs.
+func LoadIssuanceState(encoded []byte) (*IssuanceState, error) {
+	st, err := issuance.LoadState(encoded)
+	if err != nil {
+		return nil, ErrVerify
+	}
+	return &IssuanceState{s: st}, nil
+}
+
 // Register builds the 264-byte registration message (SPEC 2.6).
 // Refuses an empty scope (INV-NYM-5) or context (INV-CTX-2). Refuses
 // a Credential whose fingerprint does not match p.Fingerprint()

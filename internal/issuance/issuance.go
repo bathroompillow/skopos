@@ -219,3 +219,46 @@ func ClientUnblind(p *params.Params, state *RequestState, responseMsg []byte, r 
 	state.consumed = true
 	return cred, nil
 }
+
+// StateSize is the size of the encoded RequestState:
+// k(32) || s(32) || fp(32).
+const StateSize = 96
+
+// Encode returns the 96-byte persisted form of the issuance state.
+// It refuses a nil or consumed state: after a successful Unblind the
+// secrets are wiped and must not be re-emitted. Contains secret
+// material (k is the credential secret, s the issuance blind); it is
+// for the client's own storage, not for transmission.
+func (st *RequestState) Encode() ([]byte, error) {
+	if st == nil || st.consumed || st.k.IsZero() {
+		return nil, ErrIssuance
+	}
+	out := make([]byte, 0, StateSize)
+	kb := st.k.Bytes()
+	sb := st.s.Bytes()
+	out = append(out, kb[:]...)
+	out = append(out, sb[:]...)
+	out = append(out, st.fp[:]...)
+	return out, nil
+}
+
+// LoadState decodes the 96-byte form. It refuses a wrong length and
+// a zero k; s may be zero (uniform since 0.2.1). The loaded state is
+// not consumed; ClientUnblind refuses it under parameters whose
+// fingerprint differs (INV-PAR-4).
+func LoadState(b []byte) (*RequestState, error) {
+	if len(b) != StateSize {
+		return nil, ErrIssuance
+	}
+	k, err := group.ScalarFromBytes(b[0:32])
+	if err != nil || k.IsZero() {
+		return nil, ErrIssuance
+	}
+	s, err := group.ScalarFromBytes(b[32:64])
+	if err != nil {
+		return nil, ErrIssuance
+	}
+	var fp params.Fingerprint
+	copy(fp[:], b[64:96])
+	return &RequestState{k: k, s: s, fp: fp}, nil
+}
