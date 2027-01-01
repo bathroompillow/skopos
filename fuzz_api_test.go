@@ -249,3 +249,21 @@ func FuzzUnblind(f *testing.F) {
 		}
 	})
 }
+
+func FuzzLoadIssuanceState(f *testing.F) {
+	f.Add(make([]byte, 96))
+	f.Add([]byte{})
+	f.Fuzz(func(t *testing.T, b []byte) {
+		st, err := skopos.LoadIssuanceState(b)
+		if err != nil {
+			return
+		}
+		enc, err := st.Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(enc, b) {
+			t.Fatal("issuance state encoding is not canonical")
+		}
+	})
+}

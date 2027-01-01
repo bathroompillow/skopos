@@ -595,3 +595,88 @@ func TestINV_SIG_4_EpochRotation(t *testing.T) {
 		t.Fatal("Q did not rotate with the epoch")
 	}
 }
+
+func TestINV_ISS_7_StateSerialization(t *testing.T) {
+	ks, _, p := setup(t)
+	req, st, err := skopos.IssueRequest(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc, err := st.Encode()
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if len(enc) != 96 {
+		t.Fatalf("len %d, want 96", len(enc))
+	}
+	st2, err := skopos.LoadIssuanceState(enc)
+	if err != nil {
+		t.Fatalf("LoadIssuanceState: %v", err)
+	}
+
+	issuer, err := skopos.NewIssuer(ks, 0, &memStore{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := issuer.Issue([]byte("acct"), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cred, err := skopos.Unblind(p, st2, resp)
+	if err != nil {
+		t.Fatalf("Unblind with loaded state: %v", err)
+	}
+	if cred.Fingerprint() != p.Fingerprint() {
+		t.Fatal("fingerprint mismatch")
+	}
+
+	// Encode after Unblind is refused (the state is consumed).
+	if _, err := st2.Encode(); err == nil {
+		t.Fatal("Encode after Unblind accepted")
+	}
+
+	// Short, long, zero k.
+	if _, err := skopos.LoadIssuanceState(enc[:95]); err == nil {
+		t.Fatal("short input accepted")
+	}
+	if _, err := skopos.LoadIssuanceState(append(append([]byte(nil), enc...), 0)); err == nil {
+		t.Fatal("long input accepted")
+	}
+	zk := append([]byte(nil), enc...)
+	for i := 0; i < 32; i++ {
+		zk[i] = 0
+	}
+	if _, err := skopos.LoadIssuanceState(zk); err == nil {
+		t.Fatal("zero k accepted")
+	}
+
+	// Cross-epoch: a state from epoch 0 is refused under epoch-1 params.
+	p1raw, err := ks.Params(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pins1, err := skopos.NewPins(p1raw.Fingerprint())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e1 := p1raw.Encode()
+	p1, err := skopos.LoadParams(e1[:], pins1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, st3, err := skopos.IssueRequest(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e3, err := st3.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	st4, err := skopos.LoadIssuanceState(e3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := skopos.Unblind(p1, st4, resp); err == nil {
+		t.Fatal("epoch-0 state accepted under epoch 1")
+	}
+}

@@ -72,6 +72,7 @@ if [ "$SKIP_FUZZ" != 1 ]; then
 ./ FuzzLoadParams
 ./ FuzzVerifyEqDlog
 ./ FuzzVerifyP256
+./ FuzzLoadIssuanceState
 TARGETS
 fi
 
