@@ -1,0 +1,16 @@
+# File: docs/DEVLOG/0009-2027-01-01-v0.3.0.txt
+
+id: 0009
+date: 2027-01-01
+kind: release
+release: v0.3.0
+notes: docs/RELEASE-NOTES/v0.3.0.md
+
+skopos v0.3.0: IssuanceState.Encode / LoadIssuanceState (0008,
+SPEC 4.2, INV-ISS-7), and the AS-7 review-by renewal to 2027-06-30
+(0007). Registry unchanged otherwise: 16 records; AS-12, AS-13 and
+AS-16 remain unreviewed.
+
+The tag v0.3.0 is signed with the git signing key; the release
+manifest SHA256SUMS is signed with sub-release-1 (Ed25519 and
+ML-DSA-65) and verified against github.com/bathroompillow/identity.

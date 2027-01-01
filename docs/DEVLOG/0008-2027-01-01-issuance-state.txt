@@ -1,0 +1,19 @@
+# File: docs/DEVLOG/0008-2026-12-31-issuance-state.txt
+
+id: 0008
+date: 2027-01-01
+kind: invariant
+title: IssuanceState serialization
+
+SPEC 4.2 gains IssuanceState.Encode and LoadIssuanceState (96 bytes:
+k || s || fp); INV-ISS-7 added.
+
+Encode refuses a consumed state (after a successful Unblind the
+secrets are wiped). Load refuses a wrong length and a zero k; s may
+be zero (uniform since 0.2.1). The state is bound to the parameter
+fingerprint: Unblind refuses it under other parameters (INV-PAR-4).
+Use: persist at request time, resume after a restart with the
+server's stored response for the same C' (INV-POL-1) - removes the
+wait-until-next-epoch after a crash between request and unblind.
+
+Registry unchanged. Ships in v0.3.0.
