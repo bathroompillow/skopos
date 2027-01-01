@@ -341,6 +341,15 @@ INV-ISS-6  The server samples u uniformly from the CSPRNG, fresh for
            issuance (G1).
            Test: two issuances never share U'; the API has no
            parameter for u.
+INV-ISS-7  A serialized issuance state carries the parameter
+           fingerprint and is refused by Unblind under parameters
+           whose fingerprint differs (INV-PAR-4). Encode refuses a
+           consumed state; Load refuses a wrong length and a zero k
+           (s may be zero). The encoding is secret material, for
+           client storage only.
+           Test: round trip; Encode after Unblind refused; loaded
+           state unblinds under the same parameters and is refused
+           under another epoch.
 
 POL -- APPLICATION OBLIGATIONS (NOT CRYPTOGRAPHIC GUARANTEES)
 -------------------------------------------------------------

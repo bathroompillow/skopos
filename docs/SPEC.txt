@@ -587,6 +587,22 @@ Every verification failure returns one undifferentiated error
     verifies the response proof, unblinds to a Credential bound to
     p.Fingerprint().
 
+(*IssuanceState).Encode() ([]byte, error)
+  The 96-byte persisted form: k(32) || s(32) || fp(32). Refuses nil
+  and consumed states: after a successful Unblind the secrets are
+  wiped and the state must not be re-emitted. The encoding contains
+  secret material (k is the credential secret, s the issuance
+  blind): it is for the client's own storage, not for transmission.
+
+LoadIssuanceState(encoded []byte) (*IssuanceState, error)
+  Decodes the 96-byte form. Refuses a wrong length and a zero k
+  (s may be zero: it is sampled uniformly since 0.2.1). The loaded
+  state is not consumed; Unblind refuses it under parameters whose
+  fingerprint differs from fp (INV-PAR-4). Typical use: Encode
+  right after IssueRequest, Load after a restart, then Unblind with
+  the response fetched again (the server returns the stored
+  response for the same C', INV-POL-1).
+
   Register(p *Params, cred *Credential,
       scope, ctx []byte) ([]byte, error)
     Builds the 264-byte registration message (2.6). Refuses an empty

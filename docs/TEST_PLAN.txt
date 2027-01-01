@@ -153,6 +153,10 @@ ISS (issuance)
   ISS-6    Two issuances never share U'; the API has no parameter
            for u; a reused u is demonstrated to allow combining two
            credentials into a third (why the rule exists).
+  ISS-7    IssuanceState.Encode / LoadIssuanceState: round trip;
+           Encode after a successful Unblind refused; short/long
+           input and zero k refused; s = 0 accepted; Unblind under
+           another epoch's params refused.
 
 PAR (parameters; INV-PAR-1 to INV-PAR-8)
   PAR-1    Round trip; every non-canonical encoding refused: wrong
